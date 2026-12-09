@@ -26,6 +26,7 @@ import java.util.concurrent.CompletionException;
 
 import static com.phantomaddons.gui.GuiDraw.roundedFill;
 import static com.phantomaddons.gui.GuiDraw.roundedFillRadial;
+import static com.phantomaddons.gui.GuiDraw.slotBox;
 import static com.phantomaddons.gui.Theme.*;
 
 public final class PvScreen extends Screen {
@@ -212,7 +213,7 @@ public final class PvScreen extends Screen {
         partyData[idx] = d;
         partyErrors[idx] = null;
         PvData.Profile p = d.profiles.get(d.selectedIndex());
-        d.views.computeIfAbsent(p.id(), k -> CompletableFuture.supplyAsync(() -> new PvProfileView(p), PvItems.EXECUTOR));
+        d.views.computeIfAbsent(p.id(), k -> CompletableFuture.supplyAsync(() -> new PvProfileView(p), PvItems.VIEWS));
     }
 
     private PvProfileView partyViewOf(int idx) {
@@ -228,6 +229,7 @@ public final class PvScreen extends Screen {
         int seq = ++loadSeq;
         requestedName = name;
         Minecraft mc = Minecraft.getInstance();
+        if (uuid != null && name != null) PvPlayerModel.prefetch(uuid, name);
         PvFetcher.peek(name, uuid).whenComplete((d, err) -> mc.execute(() -> {
             if (seq == loadSeq && d != null && data == null) adopt(d);
         }));
@@ -243,7 +245,7 @@ public final class PvScreen extends Screen {
             int idx = d.selectedIndex();
             for (int i = 0; i < d.profiles.size(); i++) if (d.profiles.get(i).id().equals(showing)) idx = i;
             PvData.Profile p = d.profiles.get(idx);
-            d.views.computeIfAbsent(p.id(), k -> CompletableFuture.supplyAsync(() -> new PvProfileView(p), PvItems.EXECUTOR))
+            d.views.computeIfAbsent(p.id(), k -> CompletableFuture.supplyAsync(() -> new PvProfileView(p), PvItems.VIEWS))
                     .thenCompose(PvProfileView::loaded)
                     .whenComplete((ok, e2) -> mc.execute(() -> { if (seq == loadSeq && d != data) adopt(d); }));
         }));
@@ -287,7 +289,7 @@ public final class PvScreen extends Screen {
 
     private CompletableFuture<PvProfileView> view(int idx) {
         PvData.Profile p = data.profiles.get(idx);
-        return data.views.computeIfAbsent(p.id(), k -> CompletableFuture.supplyAsync(() -> new PvProfileView(p), PvItems.EXECUTOR));
+        return data.views.computeIfAbsent(p.id(), k -> CompletableFuture.supplyAsync(() -> new PvProfileView(p), PvItems.VIEWS));
     }
 
     private PvProfileView currentView() {
@@ -422,13 +424,7 @@ public final class PvScreen extends Screen {
         overlayAnim = approach(overlayAnim, overlay >= 0 ? 1f : 0f, dt * 8f);
         if (overlayAnim <= 0f && overlay < 0) overlayBox = null;
 
-        PvProfileView v = currentView();
-        if (model != null && v != null && (v != modelView || v.armor != modelArmor)) {
-            modelView = v;
-            modelArmor = v.armor;
-            ItemStack[] lobby = model.lobbyArmor();
-            model.setArmor(lobby != null && v.profile.selected() ? lobby : v.armor);
-        }
+        dressModel(currentView());
 
         int px = px(), py = py();
         float prog = openProgress(now);
@@ -449,9 +445,6 @@ public final class PvScreen extends Screen {
                 px + panelW * 0.3, py + tabH + 20, Math.hypot(panelW, panelH) * 0.85,
                 shade(C_BG, bgShade), shade(C_BG, -bgShade), RADIUS, true, true, true, true);
 
-        // The panel is drawn at a fractional scale and the clip rectangle gets rounded to whole units, which shaved
-        // the right end off the header bar and its underline. They are drawn before the clip so they always run the
-        // full width, and the clip has one extra unit on every side so the other full-width edges aren't cut either.
         if (party == null) renderTabBarChrome(ctx, px, py);
         ctx.enableScissor(px - 1, py - 1, px + panelW + 1, py + panelH + 1);
         if (party != null) {
@@ -472,6 +465,15 @@ public final class PvScreen extends Screen {
         pose.popMatrix();
 
         submitTooltip(ctx, tipX, tipY);
+    }
+
+    /** Puts the shown profile's equipped armor on the player model, when either has changed. */
+    private void dressModel(PvProfileView v) {
+        if (model == null || v == null || (v == modelView && v.armor == modelArmor)) return;
+        modelView = v;
+        modelArmor = v.armor;
+        ItemStack[] lobby = model.lobbyArmor();
+        model.setArmor(lobby != null && v.profile.selected() ? lobby : v.armor);
     }
 
     /** The hovered item's or entry's tooltip, drawn after everything else. */
@@ -889,7 +891,7 @@ public final class PvScreen extends Screen {
     // ── Content + page transitions ────────────────────────────────────────────
 
     private void renderContent(GuiGraphicsExtractor ctx, int x, int y, int w, int h, int mx, int my, long now) {
-        if (data == null || currentView() == null || (model != null && !model.ready() && error == null)) {
+        if (data == null || currentView() == null) {
             String msg;
             int color = C_TEXT_DIM;
             if (error != null) { msg = "Couldn't load profile: " + error; color = C_ERROR; }
@@ -902,6 +904,13 @@ public final class PvScreen extends Screen {
                 ly += font.lineHeight + 2;
             }
             return;
+        }
+
+        if (!data.uuid.equals(revealedFor) && stageReady(key(), currentView())) {
+            revealedFor = data.uuid;
+            revealStart = now;
+            worthShownAt = 0;
+            statusShownAt = 0;
         }
 
         long t = now - transStart;
@@ -917,8 +926,11 @@ public final class PvScreen extends Screen {
                     && mx >= dropListRect[0] && mx < dropListRect[2] && my >= dropListRect[1] && my < dropListRect[3])
                     || (recentListRect != null && recentAnim > 0f
                     && mx >= recentListRect[0] && mx < recentListRect[2] && my >= recentListRect[1] && my < recentListRect[3]);
+            float in = key() == 0 || !data.uuid.equals(revealedFor) ? 1f
+                    : ease((now - revealStart) / (float) REVEAL_MS);
             interactive = true;
-            renderKey(ctx, key(), x, y, w, h, 0, 0f, blocked ? -10000 : mx, blocked ? -10000 : my);
+            renderKey(ctx, key(), x, y, w, h, Math.round((1f - in) * SLIDE_DIST), 1f - in,
+                    blocked ? -10000 : mx, blocked ? -10000 : my);
             interactive = false;
         }
     }
@@ -1018,7 +1030,7 @@ public final class PvScreen extends Screen {
         }
         if (fit != null) {
             es = savedEs;
-            fit.update(contentH, vh - 16);
+            if (fit.update(contentH, vh - 16) && !card) fade = 1f;
         }
         int max = Math.max(0, contentH - (vh - 16));
         maxScrolls.put(key, max);
@@ -1102,11 +1114,13 @@ public final class PvScreen extends Screen {
         float scale = 1f;
         int steps;
 
-        void update(int contentH, int avail) {
+        boolean update(int contentH, int avail) {
             if (contentH > avail + 1 && steps < 8 && scale > 0.5f) {
                 scale = Math.max(0.5f, scale * avail / (float) contentH * 0.98f);
                 steps++;
+                return true;
             }
+            return false;
         }
     }
 
@@ -1305,20 +1319,42 @@ public final class PvScreen extends Screen {
         return r != null ? r.stack() : new ItemStack(fallback);
     }
 
+    // ── First appearance ──────────────────────────────────────────────────────
+
+    private static final long REVEAL_MS = 320, REVEAL_STEP_MS = 45, BAR_MS = 700, BOX_MS = 450;
+    private UUID revealedFor;
+    private long revealStart, worthShownAt, statusShownAt;
+
+    private float reveal(int order, long duration) {
+        if (card) return 1f;
+        return ease((System.currentTimeMillis() - revealStart - order * REVEAL_STEP_MS) / (float) duration);
+    }
+
+    private float arrived(long shownAt) {
+        return card ? 1f : ease((System.currentTimeMillis() - shownAt) / (float) REVEAL_MS);
+    }
+
+    private void fadingText(GuiGraphicsExtractor ctx, String s, int x, int y, int color, float scale, float alpha) {
+        if (alpha > 0.05f) text(ctx, s, x, y, scaleAlpha(color, alpha), scale);
+    }
+
     // ── Main page ─────────────────────────────────────────────────────────────
 
     private int renderMain(GuiGraphicsExtractor ctx, PvProfileView v, int x, int y, int w, int h, int mx, int my, int scroll) {
         int pad = 8;
         int mw = Mth.clamp((int) (w * 0.32f), 80, 180);
         int bx0 = x + pad, by0 = y + pad, bx1 = bx0 + mw, by1 = y + h - pad;
-        roundedFill(ctx, bx0, by0, bx1, by1, overlay(0x10), 5);
+        float boxIn = reveal(0, BOX_MS); // the model's box fades in as it grows to size
+        int inset = Math.round((1f - boxIn) * 10);
+        roundedFill(ctx, bx0 + inset, by0 + inset, bx1 - inset, by1 - inset, scaleAlpha(overlay(0x10), boxIn), 5);
 
         String lvl = levelTag(v.skyblockLevel) + " ";
         float ns = Math.min(es, 1.2f);
         int nw = textW(lvl, ns) + textW(data.name, ns);
         int nx = bx0 + (mw - nw) / 2;
-        text(ctx, lvl, nx, by0 + 5, 0xFFFFFFFF, ns);
-        text(ctx, data.name, nx + textW(lvl, ns), by0 + 5, C_TEXT, ns);
+        float nameIn = reveal(0, REVEAL_MS);
+        fadingText(ctx, lvl, nx, by0 + 5, 0xFFFFFFFF, ns, nameIn);
+        fadingText(ctx, data.name, nx + textW(lvl, ns), by0 + 5, C_TEXT, ns, nameIn);
         PvData.Profile shownProfile = data.profiles.get(Math.min(profileIdx, data.profiles.size() - 1));
         if (hovered(mx, my, nx, by0 + 3, nw, lineH(ns) + 4))
             tooltip(PvNames.coopTooltip(shownProfile.coop()));
@@ -1327,17 +1363,23 @@ public final class PvScreen extends Screen {
         int worthY = by0 + 5 + lineH(ns) + 2;
         PvNetworth.Result worth = networth(v);
         String worthText = "§7Networth: " + (worth != null ? "§6" + fmt(worth.total()) : PvNetworth.status(v));
-        text(ctx, worthText, bx0 + (mw - textW(worthText, ws)) / 2, worthY, C_TEXT, ws);
+        if (worth != null && worthShownAt == 0) worthShownAt = System.currentTimeMillis(); // it can arrive late
+        float worthIn = worth != null ? Math.min(nameIn, arrived(worthShownAt)) : nameIn;
+        fadingText(ctx, worthText, bx0 + (mw - textW(worthText, ws)) / 2, worthY, C_TEXT, ws, worthIn);
         if (worth != null && hovered(mx, my, bx0, worthY - 2, mw, lineH(ws) + 4)) tooltipLines(PvNetworth.tooltip(worth, museumNote(v)));
 
         float hs = 0.7f * Math.min(es, 1.2f);
         String hint = "Drag to rotate";
-        text(ctx, hint, bx0 + (mw - textW(hint, hs)) / 2, by1 - Math.round(font.lineHeight * hs) - 4, C_TEXT_DIM, hs);
+        fadingText(ctx, hint, bx0 + (mw - textW(hint, hs)) / 2, by1 - Math.round(font.lineHeight * hs) - 4, C_TEXT_DIM, hs,
+                reveal(6, REVEAL_MS));
 
         int modelTop = worthY + lineH(ws) + 8;
         int modelBot = by1 - Math.round(font.lineHeight * hs) - 8;
         int drop = Math.round((modelBot - modelTop) * 0.08f);
-        if (model != null && modelBot - modelTop > 20) model.render(ctx, phys(bx0 + 2), phys(modelTop + drop), phys(bx1 - 2), phys(modelBot + drop), partialTick);
+        if (model != null && modelBot - modelTop > 20 && (v.armorReady() || model.started())) {
+            if (v.armorReady()) dressModel(v);
+            model.render(ctx, phys(bx0 + 2), phys(modelTop + drop), phys(bx1 - 2), phys(modelBot + drop), partialTick, !card);
+        }
         if (interactive) modelRect = new int[] { bx0, by0, bx1, by1 };
 
         // ── Right column ──
@@ -1362,10 +1404,11 @@ public final class PvScreen extends Screen {
         float ls = 0.75f * es;
         int cardH = Math.round(font.lineHeight * ls) + Math.round(font.lineHeight * es) + 12;
         for (int i = 0; i < cards.length; i++) {
-            int cx = rx + (i % cols) * (cardW + gap), cy = yy + (i / cols) * (cardH + gap);
-            roundedFill(ctx, cx, cy, cx + cardW, cy + cardH, overlay(0x10), 4);
-            text(ctx, cards[i][0], cx + 6, cy + 4, C_TEXT_DIM, ls);
-            text(ctx, cards[i][1], cx + 6, cy + 6 + Math.round(font.lineHeight * ls), C_TEXT, es);
+            float in = reveal(1 + i, REVEAL_MS);
+            int cx = rx + (i % cols) * (cardW + gap), cy = yy + (i / cols) * (cardH + gap) + Math.round((1f - in) * 8);
+            roundedFill(ctx, cx, cy, cx + cardW, cy + cardH, scaleAlpha(overlay(0x10), in), 4);
+            fadingText(ctx, cards[i][0], cx + 6, cy + 4, C_TEXT_DIM, ls, in);
+            fadingText(ctx, cards[i][1], cx + 6, cy + 6 + Math.round(font.lineHeight * ls), C_TEXT, es, in);
             if (i == 1 && hovered(mx, my, cx, cy, cardW, cardH)) {
                 List<Component> lines = new ArrayList<>();
                 lines.add(Component.literal("§6Bank"));
@@ -1380,10 +1423,10 @@ public final class PvScreen extends Screen {
         }
         yy += 2 * (cardH + gap) + 6;
 
-        text(ctx, "Skills", rx, yy, C_ACCENT, es);
+        fadingText(ctx, "Skills", rx, yy, C_ACCENT, es, reveal(7, REVEAL_MS));
         yy += Math.round(font.lineHeight * es) + 5;
         if (!v.skillsApi) {
-            text(ctx, "This player has their Skills API disabled.", rx, yy, C_TEXT_DIM, 0.85f * es);
+            fadingText(ctx, "This player has their Skills API disabled.", rx, yy, C_TEXT_DIM, 0.85f * es, reveal(8, REVEAL_MS));
             yy += Math.round(font.lineHeight * es) + 4;
         } else {
             int colW = (rw - gap) / 2;
@@ -1391,18 +1434,19 @@ public final class PvScreen extends Screen {
             int rowH = Math.round(font.lineHeight * es) + barH + 8;
             for (int i = 0; i < v.skills.size(); i++) {
                 PvProfileView.Skill s = v.skills.get(i);
-                int sx = rx + (i % 2) * (colW + gap), sy = yy + (i / 2) * rowH;
+                int order = 8 + i / 2;
+                float in = reveal(order, REVEAL_MS);
+                int sx = rx + (i % 2) * (colW + gap), sy = yy + (i / 2) * rowH + Math.round((1f - in) * 8);
                 PvLeveling.Level l = s.shown();
                 boolean over = l != s.level();
                 boolean max = s.atMax() || over;
-                text(ctx, s.name(), sx, sy, C_TEXT, es);
+                fadingText(ctx, s.name(), sx, sy, C_TEXT, es, in);
                 String lv = String.valueOf(l.level());
-                text(ctx, lv, sx + colW - textW(lv, es), sy, max ? C_ACCENT : C_TEXT, es);
+                fadingText(ctx, lv, sx + colW - textW(lv, es), sy, max ? C_ACCENT : C_TEXT, es, in);
                 int by = sy + Math.round(font.lineHeight * es) + 2;
-                roundedFill(ctx, sx, by, sx + colW, by + barH, C_SLIDER_BG, barH / 2);
-                // Gold at the skill's true max; a full blue bar when only the player's own cap holds them back.
+                roundedFill(ctx, sx, by, sx + colW, by + barH, scaleAlpha(C_SLIDER_BG, in), barH / 2);
                 float prog = max ? (over ? (float) l.progress() : 1f) : s.capBlocked() ? 1f : (float) l.progress();
-                int fw = Math.round(colW * Mth.clamp(prog, 0, 1));
+                int fw = Math.round(colW * Mth.clamp(prog, 0, 1) * reveal(order, BAR_MS)); // fills up as it appears
                 int barColor = max ? C_ACCENT : s.capBlocked() ? 0xFF4F9DFF : C_SLIDER_GR;
                 if (fw > 0) roundedFill(ctx, sx, by, sx + fw, by + barH, barColor, barH / 2);
                 if (hovered(mx, my, sx, sy, colW, rowH - 2)) {
@@ -1426,7 +1470,10 @@ public final class PvScreen extends Screen {
         String statusText = statusLine(data);
         if (!statusText.isEmpty()) {
             yy += 4;
-            text(ctx, statusText, rx, yy, C_TEXT, 0.9f * es);
+            boolean known = statusFuture != null && statusFuture.isDone();
+            if (known && statusShownAt == 0) statusShownAt = System.currentTimeMillis(); // it can arrive late
+            float statusIn = Math.min(reveal(14, REVEAL_MS), known ? arrived(statusShownAt) : 1f);
+            fadingText(ctx, statusText, rx, yy, C_TEXT, 0.9f * es, statusIn);
             yy += lineH(0.9f * es) + 4;
         }
         ctx.disableScissor();
@@ -1717,16 +1764,41 @@ public final class PvScreen extends Screen {
         int x0 = x + (w - (cols * (s + g) - g)) / 2;
         java.util.Set<String> recombobulated = new java.util.HashSet<>();
         for (ItemStack a : v.accessories) if (PvGear.data(a).getIntOr("rarity_upgrades", 0) > 0) recombobulated.add(PvGear.id(a));
-        for (int i = 0; i < v.accessories.size(); i++) {
-            int rgb = v.accessoryColors.get(i);
-            ItemStack acc = v.accessories.get(i);
+        int[] order = accessoryOrder(v);
+        for (int i = 0; i < order.length; i++) {
+            int rgb = v.accessoryColors.get(order[i]);
+            ItemStack acc = v.accessories.get(order[i]);
             boolean dim = canRecombobulate(acc, rgb) && !recombobulated.contains(PvGear.id(acc));
             raritySlot(ctx, x0 + (i % cols) * (s + g), gy + (i / cols) * (s + g), s, acc, rgb, dim, mx, my);
         }
-        int rows = (v.accessories.size() + cols - 1) / cols;
+        int rows = (order.length + cols - 1) / cols;
         int yy = gy + rows * (s + g) + 10;
         yy += renderMissingAccessories(ctx, v, x + pad, x0, cols, yy, w - 2 * pad, s, mx, my);
         return yy - y0;
+    }
+
+    private List<ItemStack> accOrderFor;
+    private boolean accOrderPriced;
+    private int[] accOrder = new int[0];
+
+    private int[] accessoryOrder(PvProfileView v) {
+        List<ItemStack> list = v.accessories;
+        List<Integer> colors = v.accessoryColors;
+        int n = Math.min(list.size(), colors.size());
+        boolean priced = PvConstants.pricesSettled();
+        if (list == accOrderFor && accOrder.length == n && (accOrderPriced || !priced)) return accOrder;
+        double[] prices = new double[n];
+        List<Integer> idx = new java.util.ArrayList<>();
+        for (int i = 0; i < n; i++) {
+            prices[i] = PvConstants.price(PvGear.id(list.get(i)));
+            idx.add(i);
+        }
+        idx.sort(java.util.Comparator.<Integer>comparingInt(i -> -PvProfileView.accessoryRarityRank(colors.get(i)))
+                .thenComparingDouble(i -> -prices[i]));
+        accOrder = idx.stream().mapToInt(Integer::intValue).toArray();
+        accOrderFor = list;
+        accOrderPriced = priced;
+        return accOrder;
     }
 
     private static final int[] NO_RECOMB = { 0xFF55FF, 0x55FFFF, 0xAA0000 };
@@ -2315,17 +2387,17 @@ public final class PvScreen extends Screen {
 
     void slotNoTooltip(GuiGraphicsExtractor ctx, int x, int y, int s, ItemStack stack) {
         if (offscreen(y, s)) return;
-        roundedFill(ctx, x, y, x + s, y + s, slotBg(), 3);
+        slotBox(ctx, x, y, s, slotBg());
         if (!stack.isEmpty()) item(ctx, stack, x + 1, y + 1, s - 2);
     }
 
     void slot(GuiGraphicsExtractor ctx, int x, int y, int s, ItemStack stack, int mx, int my) {
         if (offscreen(y, s)) return;
-        roundedFill(ctx, x, y, x + s, y + s, slotBg(), 3);
+        slotBox(ctx, x, y, s, slotBg());
         if (!stack.isEmpty()) item(ctx, stack, x + 1, y + 1, s - 2);
         if (hovered(mx, my, x, y, s, s)) {
             ctx.nextStratum();
-            roundedFill(ctx, x, y, x + s, y + s, overlay(0x28), 3);
+            slotBox(ctx, x, y, s, overlay(0x28));
             if (!stack.isEmpty()) hoverStack = stack.copy();   // a copy, so a mod that edits a hovered item can't change the cached one
         }
     }
@@ -2364,9 +2436,9 @@ public final class PvScreen extends Screen {
     }
 
     static void rarityBg(GuiGraphicsExtractor ctx, int x, int y, int s, int rgb) {
-        if (rgb < 0) { roundedFill(ctx, x, y, x + s, y + s, slotBg(), 3); return; }
-        roundedFill(ctx, x, y, x + s, y + s, (0xD0 << 24) | rgb, 3);
-        roundedFill(ctx, x + 1, y + 1, x + s - 1, y + s - 1, tintedInside(rgb), 2);
+        if (rgb < 0) { slotBox(ctx, x, y, s, slotBg()); return; }
+        slotBox(ctx, x, y, s, (0xD0 << 24) | rgb);
+        slotBox(ctx, x + 1, y + 1, s - 2, tintedInside(rgb));
     }
 
     static int rarityRgb(String rarity) {

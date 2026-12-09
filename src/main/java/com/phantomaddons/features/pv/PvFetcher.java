@@ -76,7 +76,7 @@ public final class PvFetcher {
                 } catch (IOException | RuntimeException e) {
                     throw new RuntimeException("pv_test.json: " + e.getMessage(), e);
                 }
-            }, PvItems.EXECUTOR);
+            }, PvItems.LOADER);
         }
         return CompletableFuture.supplyAsync(() -> {
             loadDiskIndex();
@@ -98,7 +98,9 @@ public final class PvFetcher {
             try {
                 JsonObject body = PhantomApi.authed(base -> get(base + "/pv?" + query + nameParam));
                 body.remove("cached");
-                useCurrentName(body);
+                boolean needsName = PvJson.str(body, "", "name").replace("-", "")
+                        .equalsIgnoreCase(PvJson.str(body, "", "uuid").replace("-", ""));
+                if (needsName) useCurrentName(body);
                 long now = System.currentTimeMillis();
                 PvData data = withTime(PvData.parse(body), now);
                 String id = data.uuid.toString().replace("-", "");
@@ -106,6 +108,7 @@ public final class PvFetcher {
                 PROFILES.put(id, new Cached(now, body));
                 NAMES.put(data.name.toLowerCase(Locale.ROOT), id);
                 save(id, now, body);
+                if (!needsName) refreshName(data, id, now, body);
                 return data;
             } catch (IOException e) {
                 Cached stale = key != null ? cachedProfile(key) : null;
@@ -116,7 +119,7 @@ public final class PvFetcher {
                 }
                 throw new RuntimeException(e.getMessage(), e);
             }
-        }, PvItems.EXECUTOR);
+        }, PvItems.LOADER);
     }
 
     private static void useCurrentName(JsonObject body) {
@@ -126,6 +129,23 @@ public final class PvFetcher {
             if (current != null && !current.isBlank()) body.addProperty("name", current);
         } catch (RuntimeException ignored) {
         }
+    }
+
+    private static void refreshName(PvData data, String id, long savedAt, JsonObject body) {
+        CompletableFuture.supplyAsync(() -> PvNames.currentName(id), PvItems.LOADER).thenAccept(current -> {
+            if (current == null || current.isBlank() || current.equals(data.name)) return;
+            JsonObject renamed = new JsonObject();
+            for (var e : body.entrySet()) renamed.add(e.getKey(), e.getValue());
+            renamed.addProperty("name", current);
+            data.name = current;
+            NAMES.put(current.toLowerCase(Locale.ROOT), id);
+            Cached cached = PROFILES.get(id);
+            if (cached != null && cached.savedAt() == savedAt) {
+                PROFILES.put(id, new Cached(savedAt, renamed));
+                save(id, savedAt, renamed);
+            }
+            renameRecent(data.uuid, current);
+        });
     }
 
     public static CompletableFuture<PvData> peek(String name, UUID uuid) {
@@ -145,7 +165,7 @@ public final class PvFetcher {
             if (mem != null) return mem;
             Cached c = cachedProfile(key);
             return c != null ? remember(key, withTime(PvData.parse(c.body()), c.savedAt())) : null;
-        }, PvItems.EXECUTOR);
+        }, PvItems.LOADER);
     }
 
     private static PvData remember(String uuid, PvData d) {
@@ -169,6 +189,21 @@ public final class PvFetcher {
         RECENT.removeIf(r -> r.uuid().equals(d.uuid));
         RECENT.add(0, new Recent(d.name, d.uuid, System.currentTimeMillis()));
         while (RECENT.size() > MEMORY_PLAYERS) RECENT.remove(RECENT.size() - 1);
+        saveRecent();
+    }
+
+    private static void renameRecent(UUID uuid, String name) {
+        loadRecent();
+        for (int i = 0; i < RECENT.size(); i++) {
+            Recent r = RECENT.get(i);
+            if (!r.uuid().equals(uuid)) continue;
+            RECENT.set(i, new Recent(name, uuid, r.viewedAt()));
+            saveRecent();
+            return;
+        }
+    }
+
+    private static void saveRecent() {
         com.google.gson.JsonArray arr = new com.google.gson.JsonArray();
         for (Recent r : RECENT) {
             JsonObject o = new JsonObject();
@@ -182,7 +217,7 @@ public final class PvFetcher {
                 Files.createDirectories(recentFile().getParent());
                 Files.writeString(recentFile(), arr.toString());
             } catch (IOException ignored) {}
-        }, PvItems.EXECUTOR);
+        }, PvItems.LOADER);
     }
 
     private static synchronized void loadRecent() {
@@ -224,7 +259,7 @@ public final class PvFetcher {
                 if (stale != null) return stale.body();
                 throw new RuntimeException(e.getMessage(), e);
             }
-        }, PvItems.EXECUTOR);
+        }, PvItems.LOADER);
     }
 
     private static final long STATUS_TTL_MS = 60_000L;
@@ -251,7 +286,7 @@ public final class PvFetcher {
                 if (stale != null) return stale.body();
                 throw new RuntimeException(e.getMessage(), e);
             }
-        }, PvItems.EXECUTOR);
+        }, PvItems.LOADER);
     }
 
     public static CompletableFuture<JsonObject> fetchMuseum(String profileId, UUID uuid) {
@@ -280,7 +315,7 @@ public final class PvFetcher {
                 if (stale != null) return stale.body();
                 throw new RuntimeException(e.getMessage(), e);
             }
-        }, PvItems.EXECUTOR);
+        }, PvItems.LOADER);
     }
 
     // ── Disk cache ────────────────────────────────────────────────────────────

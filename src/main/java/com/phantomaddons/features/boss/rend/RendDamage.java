@@ -17,7 +17,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
 //?}
 
-import java.util.ArrayList;
 import java.util.List;
 
 public final class RendDamage {
@@ -27,34 +26,10 @@ public final class RendDamage {
     private static final int  MIN_PULL_DIFF  = 1_666;
     private static final int  HP_MULTIPLIER  = 9_600;
 
-    private static final long GROUP_WINDOW_MS = 50;
-
-    private static final long RESOLVE_WINDOW_MS = 200;
-
     private static int  lastHp       = -1;
     private static long phaseStartMs = -1L;
 
     private record DiffInfo(int diff, long damage, long elapsed) {}
-
-    private static Evaluation activeEval = null;
-
-    private static final class Evaluation {
-        final DiffInfo first;
-        final long t0;
-        final long resolveGroupAt;
-        final long resolveFinalAt;
-        boolean groupResolved = false;
-        List<RendPullAttribution.Puller> groupA = null;
-        DiffInfo second = null;
-        long secondAtMs = -1L;
-
-        Evaluation(DiffInfo first, long t0) {
-            this.first = first;
-            this.t0 = t0;
-            this.resolveGroupAt = t0 + GROUP_WINDOW_MS;
-            this.resolveFinalAt = t0 + RESOLVE_WINDOW_MS;
-        }
-    }
 
     private RendDamage() {}
 
@@ -72,7 +47,6 @@ public final class RendDamage {
     public static void reset() {
         lastHp       = -1;
         phaseStartMs = -1L;
-        activeEval   = null;
     }
 
     public static void register() {
@@ -84,8 +58,6 @@ public final class RendDamage {
             long now = System.currentTimeMillis();
             DiffInfo detected = detectDiff(client, now);
             if (detected != null) onDiffDetected(detected, now);
-
-            processEvaluation(client, now);
         });
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
@@ -95,29 +67,26 @@ public final class RendDamage {
     }
 
     private static void onDiffDetected(DiffInfo detected, long now) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null) return;
+
+        PhantomAddons.LOGGER.info("[RendPull] diff detected (diff={}, damage={}) at t={}", detected.diff(), detected.damage(), now);
         if (!PhantomConfig.isRendPullAttributionEnabled()) {
-            Minecraft mc = Minecraft.getInstance();
-            if (mc.player != null) sendMessage(mc, detected, List.of());
+            sendMessage(mc, detected, List.of());
             return;
         }
-
-        RendPullAttribution.logPendingAtDamage("diff detected (diff=" + detected.diff() + ")", now);
-        if (activeEval == null) {
-            PhantomAddons.LOGGER.info("[RendPull] diff detected (diff={}, damage={}) -> starting evaluation at t0={}",
-                    detected.diff(), detected.damage(), now);
-            activeEval = new Evaluation(detected, now);
-        } else if (activeEval.second == null) {
-            PhantomAddons.LOGGER.info("[RendPull] second diff detected (diff={}, damage={}) mid-evaluation",
-                    detected.diff(), detected.damage());
-            activeEval.second = detected;
-            activeEval.secondAtMs = now;
-        }
+        RendPullAttribution.onDamage(now, names -> {
+            Minecraft current = Minecraft.getInstance();
+            if (current.player == null) return;
+            PhantomAddons.LOGGER.info("[RendPull] hit at t={} credited to {}", now, names);
+            sendMessage(current, detected, names);
+        });
     }
 
     private static void onKuudraDownMessage(String raw) {
         if (!PhantomConfig.isRendDamageEnabled()) return;
         if (KuudraTierDetector.getTier() != 5) return;
-        if (lastHp <= 0) return; // nothing left unaccounted for, or already finalized
+        if (lastHp <= 0) return;
 
         String msg = KuudraPhaseTracker.stripFormatting(raw);
         if (!com.phantomaddons.utils.TextUtil.hasNoColon(msg)) return;
@@ -164,70 +133,6 @@ public final class RendDamage {
                 ? Math.max(0L, now - phaseStartMs - pingAdjustMs)
                 : 0;
         return new DiffInfo(diff, damage, elapsed);
-    }
-
-    private static void processEvaluation(Minecraft mc, long now) {
-        if (activeEval == null || mc.player == null) return;
-        Evaluation eval = activeEval;
-
-        if (!eval.groupResolved && now >= eval.resolveGroupAt) {
-            eval.groupA = RendPullAttribution.collectReady(eval.resolveGroupAt);
-            eval.groupResolved = true;
-            PhantomAddons.LOGGER.info("[RendPull] group window closed (t0={}, window=[{},{}]) -> {} candidate(s): {}",
-                    eval.t0, eval.t0, eval.resolveGroupAt, eval.groupA.size(),
-                    eval.groupA.stream().map(RendPullAttribution.Puller::name).toList());
-
-            if (eval.groupA.size() == 1) {
-                PhantomAddons.LOGGER.info("[RendPull] resolving via IMMEDIATE single match: {}", eval.groupA.get(0).name());
-                sendMessage(mc, eval.first, List.of(eval.groupA.get(0).name()));
-                activeEval = null;
-                return;
-            }
-        }
-
-        if (eval.groupResolved && now >= eval.resolveFinalAt) {
-            List<RendPullAttribution.Puller> late =
-                    RendPullAttribution.collectReady(eval.resolveFinalAt);
-            PhantomAddons.LOGGER.info("[RendPull] final window closed (window=[{},{}]) -> {} late candidate(s): {}, second diff present={}",
-                    eval.resolveGroupAt + 1, eval.resolveFinalAt, late.size(),
-                    late.stream().map(RendPullAttribution.Puller::name).toList(), eval.second != null);
-
-            if (eval.second != null && late.isEmpty()) {
-                long midpoint = (eval.t0 + eval.secondAtMs) / 2;
-                List<String> before = new ArrayList<>();
-                List<String> after  = new ArrayList<>();
-                for (RendPullAttribution.Puller p : eval.groupA) {
-                    (p.effectiveTimeMs() > midpoint ? after : before).add(p.name());
-                }
-                if (!before.isEmpty() && !after.isEmpty()) {
-                    PhantomAddons.LOGGER.info("[RendPull] resolving via SPLIT: before-t0={} -> first pull, after-t0={} -> second pull",
-                            before, after);
-                    sendMessage(mc, eval.first, before);
-                    sendMessage(mc, eval.second, after);
-                    activeEval = null;
-                    return;
-                }
-
-                List<RendPullAttribution.Puller> all = new ArrayList<>(eval.groupA);
-                all.addAll(late);
-                String who = all.stream()
-                        .max((a, b) -> Long.compare(a.effectiveTimeMs(), b.effectiveTimeMs()))
-                        .map(RendPullAttribution.Puller::name)
-                        .orElse(null);
-                PhantomAddons.LOGGER.info("[RendPull] resolving via FALLBACK (degenerate split, last swinger of {}): {}", all.size(), who);
-                sendMessage(mc, eval.first, who != null ? List.of(who) : List.of());
-                activeEval = eval.second != null ? new Evaluation(eval.second, now) : null;
-                return;
-            }
-
-            List<RendPullAttribution.Puller> all = new ArrayList<>(eval.groupA);
-            all.addAll(late);
-            List<String> names = all.stream().map(RendPullAttribution.Puller::name).toList();
-            PhantomAddons.LOGGER.info("[RendPull] resolving via JOINT credit (no second pull, {} candidate(s)): {}", all.size(), names);
-            sendMessage(mc, eval.first, names);
-
-            activeEval = eval.second != null ? new Evaluation(eval.second, now) : null;
-        }
     }
 
     private static void sendMessage(Minecraft mc, DiffInfo info, List<String> names) {

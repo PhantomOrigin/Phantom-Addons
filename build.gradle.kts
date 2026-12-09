@@ -1,3 +1,5 @@
+import java.util.zip.ZipFile
+
 plugins {
     id("net.fabricmc.fabric-loom") version "1.17.18"
     id("maven-publish")
@@ -12,6 +14,8 @@ base {
 
 repositories {
     mavenCentral()
+    maven("https://repo.hypixel.net/repository/Hypixel/") { content { includeGroup("net.hypixel") } }
+    maven("https://api.modrinth.com/maven") { content { includeGroup("maven.modrinth") } }
 }
 
 // DEV FEATURE TOGGLE
@@ -22,6 +26,10 @@ dependencies {
     implementation("net.fabricmc:fabric-loader:${property("deps.fabric_loader")}")
     implementation("net.fabricmc.fabric-api:fabric-api:${property("deps.fabric_api")}")
     compileOnly(fileTree(rootProject.file("libs")) { include("*.jar") })
+    // Hypixel's mod API is a separate mod the player installs (listed in fabric.mod.json), so it is only compiled against
+    compileOnly("net.hypixel:mod-api:1.0.3")
+    // and put on the dev client's classpath so the game can be run from the IDE
+    localRuntime("maven.modrinth:hypixel-mod-api:1.0.3+build.1+mc26.1")
 }
 
 loom {
@@ -55,6 +63,9 @@ if (!devBuild) {
     sourceSets.main {
         java {
             exclude("com/phantomaddons/data/tentacle/TentacleHighlightRenderer.java")
+            exclude("com/phantomaddons/data/tentacle/TentacleCancelLog.java")
+            exclude("com/phantomaddons/mixin/TentacleLogPacketMixin.java")
+            exclude("com/phantomaddons/mixin/TentacleLogPingMixin.java")
         }
     }
 }
@@ -102,6 +113,7 @@ tasks.processResources {
     inputs.property("version", modVersion)
     inputs.property("edition", editionLabel)
     inputs.property("legacyRendering", isLegacyRendering)
+    inputs.property("devBuild", devBuild)
     inputs.property("minecraftCompat", minecraftCompat)
     filesMatching("fabric.mod.json") {
         expand("version" to modVersion, "minecraft_compat" to minecraftCompat)
@@ -112,6 +124,11 @@ tasks.processResources {
     if (isLegacyRendering) {
         filesMatching("phantomaddons.mixins.json") {
             filter { line -> line.replace("\"FontDrawMixin\",", "\"FontDrawMixin\",\n        \"WorldRendererMixin\",") }
+        }
+    }
+    if (devBuild) {
+        filesMatching("phantomaddons.mixins.json") {
+            filter { line -> line.replace("\"UseItemMixin\",", "\"UseItemMixin\",\n    \"TentacleLogPacketMixin\",\n    \"TentacleLogPingMixin\",") }
         }
     }
     if (usesNewFirstPerson) {
@@ -172,6 +189,21 @@ if (project.name == "26.2.x") tasks.register("buildAllEditions") {
             }
         }
 
+        // A jar has once come out of this build with some of its textures missing (rounded corners drew as missing
+        // textures in game), so every jar is checked against src/main/resources before it is collected.
+        val resourcesDir = File(rootDir, "src/main/resources")
+        val expectedResources = resourcesDir.walkTopDown().filter { it.isFile }
+            .map { it.relativeTo(resourcesDir).invariantSeparatorsPath }.toList()
+        fun verifyResources(jar: File) {
+            ZipFile(jar).use { zip ->
+                val missing = expectedResources.filter { zip.getEntry(it) == null }
+                if (missing.isNotEmpty()) {
+                    throw GradleException("${jar.path} is missing ${missing.size} resource file(s), e.g. " +
+                            "${missing.take(5)}. Run buildAllEditions again.")
+                }
+            }
+        }
+
         listOf("full", "noauto", "standard").forEach { ed ->
             runGradle("clean")
             runGradle("build", "-Pedition=$ed", "-Pdev=$devBuild")
@@ -180,6 +212,7 @@ if (project.name == "26.2.x") tasks.register("buildAllEditions") {
                 val versionOutDir = File(outDir, versionDir.name)
                 versionOutDir.mkdirs()
                 File(versionDir, "build/libs").listFiles { f -> f.extension == "jar" }?.forEach { jar ->
+                    verifyResources(jar)
                     jar.copyTo(File(versionOutDir, "${versionDir.name}-${jar.name}"), overwrite = true)
                 }
             }

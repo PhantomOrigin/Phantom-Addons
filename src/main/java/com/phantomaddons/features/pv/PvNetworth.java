@@ -52,7 +52,7 @@ final class PvNetworth {
         Slot slot = CACHE.get(v);
         if (slot == null || slot.museum() != museum) {
             Result previous = slot == null ? null : finished(slot);
-            slot = new Slot(museum, CompletableFuture.supplyAsync(() -> compute(v, museum), PvItems.EXECUTOR), previous);
+            slot = new Slot(museum, CompletableFuture.supplyAsync(() -> compute(v, museum), PvItems.VIEWS), previous);
             CACHE.put(v, slot);
         }
         Result done = finished(slot);

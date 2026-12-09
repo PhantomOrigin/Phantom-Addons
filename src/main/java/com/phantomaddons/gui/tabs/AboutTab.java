@@ -110,6 +110,10 @@ public final class AboutTab {
                         PhantomConfig::isTentacleSpotBeaconsEnabled, PhantomConfig::setTentacleSpotBeaconsEnabled)
                         .withTooltip("Shows a beam where tentacles stop, for testing."));
 
+                m.add(new Toggle("Tentacle Cancel Log",
+                        PhantomConfig::isTentacleCancelLogEnabled, PhantomConfig::setTentacleCancelLogEnabled)
+                        .withTooltip("Writes your movement, pearls and tentacle movements to files in config/phantomaddons/tentacle-logs. For testing."));
+
             }
         }
     }

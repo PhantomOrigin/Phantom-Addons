@@ -33,14 +33,18 @@ final class PvPlayerModel {
     private ItemStack[] pendingArmor;
 
     private boolean renderBroken;
+    private boolean hideCape;
 
     float yaw = 0f;
     float pitch = 0f;
 
     private final ItemStack[] lobbyArmor;
     private volatile boolean lookupDone;
-    private final long createdAt = System.currentTimeMillis();
-    private static final long SKIN_WAIT_MS = 6000;
+
+    private static final long ENTRANCE_MS = 1500, SKIN_FADE_MS = 1500;
+    private static final float SPIN_DEGREES = 720f, START_SIZE = 0.5f;
+    private static final float ARM_LIFT = (float) Math.PI / 4f; // half of the way from hanging to level
+    private long spinStart, fadeStart; // 0 until started
 
     private static final java.util.Map<UUID, CompletableFuture<java.util.Optional<PlayerSkin>>> SKINS =
             new java.util.concurrent.ConcurrentHashMap<>();
@@ -60,15 +64,26 @@ final class PvPlayerModel {
                 return;
             }
         }
-        CompletableFuture<java.util.Optional<PlayerSkin>> f = SKINS.computeIfAbsent(uuid, id -> CompletableFuture
-                .supplyAsync(() -> profileFor(id, name), PvItems.EXECUTOR)
-                .thenCompose(profile -> Minecraft.getInstance().getSkinManager().get(profile)));
+        CompletableFuture<java.util.Optional<PlayerSkin>> f = skinLookup(uuid, name);
         f.whenComplete((opt, err) -> {
             if (err != null) SKINS.remove(uuid, f);
+            else opt.ifPresent(s -> skin = s);
             lookupDone = true;
         });
-        if (f.isDone() && !f.isCompletedExceptionally()) f.join().ifPresent(s -> skin = s);
-        else f.thenAccept(opt -> opt.ifPresent(s -> skin = s));
+    }
+
+    private static CompletableFuture<java.util.Optional<PlayerSkin>> skinLookup(UUID uuid, String name) {
+        return SKINS.computeIfAbsent(uuid, id -> CompletableFuture
+                .supplyAsync(() -> profileFor(id, name), PvItems.LOADER)
+                .thenCompose(profile -> Minecraft.getInstance().getSkinManager().get(profile)));
+    }
+
+    boolean started() { return spinStart != 0; }
+
+    static void prefetch(UUID uuid, String name) {
+        var conn = Minecraft.getInstance().getConnection();
+        if (conn != null && conn.getPlayerInfo(uuid) != null) return; // the game already has it
+        skinLookup(uuid, name);
     }
 
     // ── Saved skin references ─────────────────────────────────────────────────
@@ -124,10 +139,6 @@ final class PvPlayerModel {
         return result.profile();
     }
 
-    boolean ready() {
-        return skin != null || lookupDone || System.currentTimeMillis() - createdAt > SKIN_WAIT_MS;
-    }
-
     ItemStack[] lobbyArmor() { return lobbyArmor; }
 
     private static ItemStack[] lobbyArmor(UUID uuid) {
@@ -163,7 +174,9 @@ final class PvPlayerModel {
             }
             @Override public PlayerSkin getSkin() {
                 PlayerSkin s = skin;
-                return s != null ? s : DefaultPlayerSkin.get(uuid);
+                if (s == null) return DefaultPlayerSkin.get(uuid);
+                if (hideCape) return new PlayerSkin(s.body(), null, null, s.model(), s.secure());
+                return s;
             }
         };
 
@@ -179,21 +192,41 @@ final class PvPlayerModel {
         for (int i = 0; i < 4; i++) entity.setItemSlot(ARMOR_SLOTS[i], pendingArmor[i].copy());
     }
 
-    void render(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, float partialTick) {
+    void render(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, float partialTick, boolean animate) {
         if (renderBroken) return;
         try {
-            renderModel(ctx, x0, y0, x1, y1, partialTick);
+            renderModel(ctx, x0, y0, x1, y1, partialTick, animate);
         } catch (RuntimeException | LinkageError ex) {
             renderBroken = true;
             com.phantomaddons.PhantomAddons.LOGGER.warn("[PV] the player model couldn't be drawn, so it's being left out", ex);
         }
     }
 
-    private void renderModel(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, float partialTick) {
+    private void renderModel(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, float partialTick,
+                             boolean animate) {
         RemotePlayer e = entity();
         if (e == null) return;
 
-        int scale = Math.max(8, (int) ((y1 - y0) / 2.5f));
+        float spin = 0f, shown = 1f, opacity = 1f, size = 1f, arms = 0f;
+        if (animate) {
+            long now = System.currentTimeMillis();
+            boolean known = skin != null || lookupDone;
+            if (spinStart == 0) {
+                spinStart = now;
+                if (known) fadeStart = now - SKIN_FADE_MS;
+            }
+            float t = Math.min(1f, Math.max(0f, (now - spinStart) / (float) ENTRANCE_MS));
+            float left = 1f - t;
+            spin = SPIN_DEGREES * left * left * left;      // quick at first, slowing to a stop
+            opacity = 1f - left * left;
+            size = START_SIZE + (1f - START_SIZE) * opacity;
+            arms = ARM_LIFT * (float) Math.sin(Math.PI * t); // up, then back down
+            if (fadeStart == 0 && known) fadeStart = now;
+            shown = fadeStart == 0 ? 0f : PvScreen.ease((now - fadeStart) / (float) SKIN_FADE_MS);
+        }
+        hideCape = shown < 1f;
+
+        float scale = Math.max(8, (int) ((y1 - y0) / 2.5f)) * size;
         Quaternionf pose = new Quaternionf().rotateZ((float) Math.PI);
         Quaternionf camera = new Quaternionf().rotateX(pitch * ((float) Math.PI / 180f));
         pose.mul(camera);
@@ -204,12 +237,17 @@ final class PvPlayerModel {
         state.nameTag = null;
         state.lightCoords = 0xF000F0;
         if (state instanceof LivingEntityRenderState living) {
-            living.bodyRot = 180f + yaw;
+            living.bodyRot = 180f + yaw + spin;
             living.yRot = 0f;
             living.xRot = 0f;
             living.boundingBoxWidth /= living.scale;
             living.boundingBoxHeight /= living.scale;
             living.scale = 1f;
+        }
+        if (state instanceof PvDimmable animated) {
+            animated.phantomaddons$setDim(Math.round(255 * (1f - shown)));
+            animated.phantomaddons$setHidden(Math.round(255 * (1f - opacity)));
+            animated.phantomaddons$setArmLift(arms);
         }
         Vector3f translation = new Vector3f(0f, state.boundingBoxHeight / 2f + 0.0625f, 0f);
         ctx.entity(state, scale, translation, pose, camera, x0, y0, x1, y1);

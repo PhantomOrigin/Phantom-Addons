@@ -4,13 +4,11 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 final class PvMuseumUpgrades {
 
@@ -24,7 +22,7 @@ final class PvMuseumUpgrades {
     }
     record Result(List<Entry> buyable, List<Entry> unbuyable, int missingXp, boolean pricesLoaded) {}
 
-    private static final Map<JsonObject, Result> CACHE = Collections.synchronizedMap(new WeakHashMap<>());
+    private static final Map<JsonObject, Result> CACHE = new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     static Result get(PvProfileView v, JsonObject museumData, JsonObject items, JsonObject consts) {
         Result r = CACHE.get(museumData);

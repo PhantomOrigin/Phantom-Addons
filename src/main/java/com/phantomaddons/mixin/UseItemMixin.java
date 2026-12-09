@@ -69,6 +69,7 @@ public class UseItemMixin {
                 com.phantomaddons.features.boss.bonetiming.BoneTimingAssist.onBonemerangThrow();
                 Vec3 eye = player.getEyePosition();
                 com.phantomaddons.features.boss.rend.BonemerangHitTracker.onThrow(eye.x, eye.y, eye.z);
+                com.phantomaddons.features.boss.rend.RendPullAttribution.onLocalThrow();
             }
         }
 

@@ -52,11 +52,17 @@ import java.util.regex.Pattern;
 
 public final class PvItems {
 
-    static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(4, r -> {
-        Thread t = new Thread(r, "PhantomAddons-PV");
-        t.setDaemon(true);
-        return t;
-    });
+    static final ExecutorService EXECUTOR = Executors.newFixedThreadPool(4, daemon("PhantomAddons-PV"));
+    static final ExecutorService LOADER = Executors.newCachedThreadPool(daemon("PhantomAddons-PV-Load"));
+    static final ExecutorService VIEWS = Executors.newFixedThreadPool(3, daemon("PhantomAddons-PV-View"));
+
+    private static java.util.concurrent.ThreadFactory daemon(String name) {
+        return r -> {
+            Thread t = new Thread(r, name);
+            t.setDaemon(true);
+            return t;
+        };
+    }
 
     private static final int LEGACY_DATA_VERSION = 99;
     private static final Pattern TEXTURE_VALUE = Pattern.compile("Value:\\\\?\"([A-Za-z0-9+/=]+)\\\\?\"");
@@ -283,6 +289,8 @@ public final class PvItems {
     }
 
     private static final Map<String, java.util.Optional<RepoItem>> ICON_REPO = new ConcurrentHashMap<>();
+
+    static void forgetIconItems() { ICON_REPO.clear(); }
 
     private static boolean isPetId(String id) {
         int semi = id.indexOf(';');

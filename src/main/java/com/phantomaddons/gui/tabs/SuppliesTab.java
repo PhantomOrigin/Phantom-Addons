@@ -152,6 +152,13 @@ public final class SuppliesTab {
                 .withTooltip("How see-through the highlight is."));
         m.add(reach);
 
+        Group arrows = m.group("Tentacle Cancel Helper (EXPERIMENTAL)", PhantomConfig::isCancelArrowsEnabled, PhantomConfig::setCancelArrowsEnabled)
+                .withTooltip("Shows arrows on the ground for which way to face to cancel a tentacle grab, coloured from red to green by the estimated chance.");
+        arrows.add(new RangeSlider("Arrow Range", 2f, 10f, "%.0f blocks",
+                () -> (float) PhantomConfig.getCancelArrowsRange(), PhantomConfig::setCancelArrowsRange)
+                .withTooltip("How far around you the arrows show."));
+        m.add(arrows);
+
         m.add(new Cycle("Kuudra Talisman",
                 () -> switch (PhantomConfig.getKuudraTalisman()) {
                     case NONE   -> "None";   case KIDNEY -> "Kidney";

@@ -7,6 +7,8 @@ import com.phantomaddons.utils.KuudraTierDetector;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.hypixel.modapi.HypixelModAPI;
+import net.hypixel.modapi.packet.impl.clientbound.event.ClientboundLocationPacket;
 import net.minecraft.client.Minecraft;
 
 public final class IslandTracker {
@@ -14,6 +16,7 @@ public final class IslandTracker {
     private static final int FIRST_ASK_TICKS = 60, RETRY_TICKS = 100, MAX_ASKS = 3;
 
     private static volatile Island located = Island.UNKNOWN;
+    private static volatile String serverId;
     private static int  askIn = -1, askCount;
     private static boolean awaiting;
     private static int  scoreboardTick;
@@ -26,7 +29,28 @@ public final class IslandTracker {
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
         ClientTickEvents.END_CLIENT_TICK.register(IslandTracker::tick);
         ClientReceiveMessageEvents.ALLOW_GAME.register((text, overlay) -> overlay || !consume(text.getString()));
+
+        HypixelModAPI api = HypixelModAPI.getInstance();
+        api.subscribeToEventPacket(ClientboundLocationPacket.class);
+        api.registerHandler(ClientboundLocationPacket.class, IslandTracker::onLocation);
     }
+
+    private static void onLocation(ClientboundLocationPacket packet) {
+        String game = packet.getServerType().map(t -> t.name()).orElse("");
+        String mode = packet.getMode().orElse("");
+        locate(game, mode);
+        serverId = packet.getServerName();
+        awaiting = false;
+        askIn = -1;
+    }
+
+    private static void locate(String game, String mode) {
+        located = "SKYBLOCK".equalsIgnoreCase(game) ? Island.fromMode(mode) : Island.UNKNOWN;
+        if (located == Island.UNKNOWN && "SKYBLOCK".equalsIgnoreCase(game) && !mode.isEmpty())
+            PhantomAddons.LOGGER.info("[PhantomAddons] Unknown SkyBlock mode \"{}\"", mode);
+    }
+
+    public static String serverId() { return serverId; }
 
     public static Island current() {
         Island at = located;
@@ -45,6 +69,7 @@ public final class IslandTracker {
 
     private static void reset() {
         located = Island.UNKNOWN;
+        serverId = null;
         scoreboard = Island.UNKNOWN;
         askIn = -1;
         awaiting = false;
@@ -53,6 +78,7 @@ public final class IslandTracker {
 
     private static void onJoin() {
         located = Island.UNKNOWN;
+        serverId = null;
         scoreboard = Island.UNKNOWN;
         awaiting = false;
         askCount = 0;
@@ -60,6 +86,7 @@ public final class IslandTracker {
     }
 
     private static boolean wanted() {
+        if (com.phantomaddons.PhantomConfig.isNucleusRouteEnabled()) return true;
         var s = com.phantomaddons.PhantomConfig.abilities();
         return s.enabled && !s.selected.isEmpty();
     }
@@ -104,9 +131,8 @@ public final class IslandTracker {
             JsonObject json = JsonParser.parseString(line).getAsJsonObject();
             String game = json.has("gametype") ? json.get("gametype").getAsString() : "";
             String mode = json.has("mode") ? json.get("mode").getAsString() : "";
-            located = "SKYBLOCK".equalsIgnoreCase(game) ? Island.fromMode(mode) : Island.UNKNOWN;
-            if (located == Island.UNKNOWN && "SKYBLOCK".equalsIgnoreCase(game) && !mode.isEmpty())
-                PhantomAddons.LOGGER.info("[PhantomAddons] Unknown SkyBlock mode \"{}\"", mode);
+            locate(game, mode);
+            if (json.has("server") && json.get("server").isJsonPrimitive()) serverId = json.get("server").getAsString();
             awaiting = false;
             askIn = -1;
         } catch (RuntimeException e) {

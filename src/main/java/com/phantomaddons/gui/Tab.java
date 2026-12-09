@@ -13,6 +13,11 @@ enum Tab {
     ABILITY_COOLDOWNS("Skyblock", "Ability Cooldowns", AbilityCooldownsTab::build),
     MISC_SKYBLOCK("Skyblock", "Misc",     MiscSkyblockTab::build),
 
+    MINING_NUCLEUS("Mining", "Nucleus", MiningTab::build),
+
+    SLAYERS_WOLF(     "Slayers", "Wolf",     WolfSlayerTab::build),
+    SLAYERS_ENDERMAN( "Slayers", "Enderman", EndermanSlayerTab::build),
+
     SUPPLIES(   "Kuudra", "Supplies", SuppliesTab::build),
     BUILD(      "Kuudra", "Build",    BuildTab::build),
     STUN_DPS(   "Kuudra", "Stun/DPS", StunDpsTab::build),

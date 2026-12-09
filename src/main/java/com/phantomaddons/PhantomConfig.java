@@ -228,6 +228,9 @@ public class PhantomConfig {
     public static String getSkippedUpdateVersion() { return cfg.skippedUpdateVersion == null ? "" : cfg.skippedUpdateVersion; }
     public static boolean isTentacleHighlightEnabled() { return cfg.developerFeaturesEnabled && cfg.tentacleHighlightEnabled; }
     public static boolean isTentacleSpotBeaconsEnabled() { return cfg.developerFeaturesEnabled && cfg.tentacleSpotBeaconsEnabled; }
+    public static boolean isCancelArrowsEnabled() { return cfg.cancelArrowsEnabled; }
+    public static int     getCancelArrowsRange() { return Math.max(2, Math.min(10, Math.round(cfg.cancelArrowsRange))); }
+    public static boolean isTentacleCancelLogEnabled() { return cfg.developerFeaturesEnabled && cfg.tentacleCancelLogEnabled; }
     public static UiTheme  getUiTheme() { return uiTheme; }
     public static float    getUiGuiScale() { return cfg.uiGuiScale; }
     public static boolean  isTentacleReachEnabled() { return cfg.tentacleReachEnabled; }
@@ -287,6 +290,30 @@ public class PhantomConfig {
     public static void    setSlotBindsShowOnHover(boolean v) { cfg.slotBindsShowOnHover = v; save(); }
     public static LinkedHashMap<Integer,Integer> getSlotBindings() { return slotBindings; }
     public static void    setSlotBindSetKey(int v)    { cfg.slotBindSetKey = v; save(); }
+
+    // Mining: Nucleus Route Helper
+    public static boolean isNucleusRouteEnabled()      { return cfg.nucleusRouteEnabled; }
+    public static void    setNucleusRouteEnabled(boolean v) { cfg.nucleusRouteEnabled = v; save(); }
+    public static int     getNucleusBuildKey()         { return cfg.nucleusBuildKey; }
+    public static void    setNucleusBuildKey(int v)    { cfg.nucleusBuildKey = v; save(); }
+    public static int     getNucleusPathKey()          { return cfg.nucleusPathKey; }
+    public static void    setNucleusPathKey(int v)     { cfg.nucleusPathKey = v; save(); }
+
+    // Slayers
+    public static boolean isSlayerLaserPredictionEnabled()      { return cfg.slayerLaserPredictionEnabled; }
+    public static void    setSlayerLaserPredictionEnabled(boolean v) { cfg.slayerLaserPredictionEnabled = v; save(); }
+    public static int     getSlayerLaserColor()                 { return cfg.slayerLaserColor; }
+    public static void    setSlayerLaserColor(int v)            { cfg.slayerLaserColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerChiefSolverEnabled()          { return cfg.slayerChiefSolverEnabled; }
+    public static void    setSlayerChiefSolverEnabled(boolean v) { cfg.slayerChiefSolverEnabled = v; save(); }
+    public static int     getSlayerChiefColor()                 { return cfg.slayerChiefColor; }
+    public static void    setSlayerChiefColor(int v)            { cfg.slayerChiefColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerChiefFilled()                 { return cfg.slayerChiefFilled; }
+    public static void    setSlayerChiefFilled(boolean v)       { cfg.slayerChiefFilled = v; save(); }
+    public static float   getSlayerChiefFillOpacity()           { return cfg.slayerChiefFillOpacity; }
+    public static void    setSlayerChiefFillOpacity(float v)    { cfg.slayerChiefFillOpacity = clamp01(v); save(); }
+    public static boolean isSlayerChiefLineEnabled()            { return cfg.slayerChiefLineEnabled; }
+    public static void    setSlayerChiefLineEnabled(boolean v)  { cfg.slayerChiefLineEnabled = v; save(); }
 
     // Pearl
     public static boolean        isPearlWaypointsEnabled() { return cfg.pearlWaypointsEnabled; }
@@ -574,6 +601,9 @@ public class PhantomConfig {
     public static void setLastChangelogVersion(String v) { cfg.lastChangelogVersion = v == null ? "" : v; save(); }
     public static void setTentacleHighlightEnabled(boolean v) { cfg.tentacleHighlightEnabled = v; save(); }
     public static void setTentacleSpotBeaconsEnabled(boolean v) { cfg.tentacleSpotBeaconsEnabled = v; save(); }
+    public static void setCancelArrowsEnabled(boolean v) { cfg.cancelArrowsEnabled = v; save(); }
+    public static void setCancelArrowsRange(float v) { cfg.cancelArrowsRange = Math.max(2, Math.min(10, Math.round(v))); save(); }
+    public static void setTentacleCancelLogEnabled(boolean v) { cfg.tentacleCancelLogEnabled = v; save(); }
     public static void setUiTheme(UiTheme v) { uiTheme = v; save(); }
     public static void setTentacleReachEnabled(boolean v) { cfg.tentacleReachEnabled = v; save(); }
     public static void setTentacleReachGround(boolean v) { cfg.tentacleReachGround = v; save(); }
@@ -901,6 +931,8 @@ public class PhantomConfig {
             d.shopCannonKey = fresh.shopCannonKey;
             d.slotBindSetKey = fresh.slotBindSetKey;
             d.openGuiKey = fresh.openGuiKey;
+            d.nucleusBuildKey = fresh.nucleusBuildKey;
+            d.nucleusPathKey = fresh.nucleusPathKey;
             d.wardrobeOpenKey = fresh.wardrobeOpenKey;
             d.statsOpenKey = fresh.statsOpenKey;
             d.petsOpenKey = fresh.petsOpenKey;
@@ -1289,6 +1321,9 @@ public class PhantomConfig {
         String skippedUpdateVersion = "";
         boolean tentacleHighlightEnabled = false;
         boolean tentacleSpotBeaconsEnabled = false;
+        boolean cancelArrowsEnabled = false;
+        float   cancelArrowsRange = 8f;
+        boolean tentacleCancelLogEnabled = false;
         boolean uiDarkMode = true;
         String  uiTheme = null;
         boolean uiTransparencyEnabled = true;
@@ -1497,6 +1532,16 @@ public class PhantomConfig {
         boolean wardrobeEnabled     = false;
         Boolean loadoutsEnabled     = null; // null = not yet saved under its own key; see load()
         int     openGuiKey          = -1;
+        boolean nucleusRouteEnabled = false;
+        int     nucleusBuildKey     = -1;
+        int     nucleusPathKey      = -1;
+        boolean slayerLaserPredictionEnabled = false;
+        int     slayerLaserColor    = 0xFF3030;
+        boolean slayerChiefSolverEnabled = false;
+        int     slayerChiefColor    = 0x30FF60;
+        boolean slayerChiefFilled   = false;
+        float   slayerChiefFillOpacity = 0.75f;
+        boolean slayerChiefLineEnabled = false;
         int     wardrobeOpenKey     = -1;
         int     statsOpenKey        = -1;
         int     petsOpenKey         = -1;

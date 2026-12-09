@@ -62,8 +62,9 @@ public final class PvProfileView {
 
     // ── Loading stages ────────────────────────────────────────────────────────
 
-    private final java.util.concurrent.CompletableFuture<Void> basicStage, fullStage;
+    private final java.util.concurrent.CompletableFuture<Void> armorStage, basicStage, fullStage;
 
+    public boolean armorReady() { return armorStage.isDone(); }
     public boolean basicReady() { return basicStage.isDone(); }
     public boolean itemsReady() { return fullStage.isDone(); }
     public java.util.concurrent.CompletableFuture<Void> loaded() { return fullStage.handle((ok, err) -> null); }
@@ -225,8 +226,9 @@ public final class PvProfileView {
             }
         }
 
-        basicStage = java.util.concurrent.CompletableFuture.runAsync(() -> loadBasic(m), PvItems.EXECUTOR);
-        fullStage = basicStage.thenRunAsync(() -> loadStorage(m), PvItems.EXECUTOR);
+        armorStage = PvIconRepo.usable().thenRunAsync(() -> loadArmor(m), PvItems.VIEWS);
+        basicStage = armorStage.handle((ok, err) -> null).thenRunAsync(() -> loadBasic(m), PvItems.VIEWS);
+        fullStage = basicStage.thenRunAsync(() -> loadStorage(m), PvItems.VIEWS);
         fullStage.whenComplete((ok, err) -> {
             if (err != null) PhantomAddons.LOGGER.error("[PV] failed to load items for {}", profile.cuteName(), err);
         });
@@ -244,6 +246,14 @@ public final class PvProfileView {
         return out;
     }
 
+    private void loadArmor(JsonObject m) {
+        JsonObject inv = PvJson.obj(m, "inventory");
+        List<ItemStack> worn = inv != null ? PvItems.decode(inv.get("inv_armor")) : List.of();
+        ItemStack[] newArmor = empty(4);
+        for (int i = 0; i < Math.min(4, worn.size()); i++) newArmor[3 - i] = worn.get(i); // API order is boots first
+        armor = newArmor;
+    }
+
     private void loadBasic(JsonObject m) {
         JsonObject inv = PvJson.obj(m, "inventory");
         JsonObject loadout = PvJson.obj(m, "loadout");
@@ -251,37 +261,55 @@ public final class PvProfileView {
         JsonObject equipSets = PvJson.obj(loadout, "equipment");
         List<java.util.function.Supplier<List<ItemStack>>> jobs = List.of(
                 () -> inv != null ? PvItems.decode(inv.get("inv_contents")) : List.of(),
-                () -> inv != null ? PvItems.decode(inv.get("inv_armor")) : List.of(),
                 () -> inv != null ? PvItems.decode(inv.get("equipment_contents")) : List.of(),
                 () -> inv != null ? PvItems.decode(PvJson.path(inv, "bag_contents", "talisman_bag")) : List.of());
         List<List<ItemStack>> got = parallel(jobs);
 
-        ItemStack[] newArmor = empty(4), newEquip = empty(4);
-        List<ItemStack> worn = got.get(1), eq = got.get(2);
-        for (int i = 0; i < Math.min(4, worn.size()); i++) newArmor[3 - i] = worn.get(i); // API order is boots first
+        ItemStack[] newEquip = empty(4);
+        List<ItemStack> eq = got.get(1);
         for (int i = 0; i < Math.min(4, eq.size()); i++) newEquip[i] = eq.get(i);
         List<ItemStack> acc = new ArrayList<>();
         List<Integer> accColors = new ArrayList<>();
-        for (ItemStack s : got.get(3)) {
-            if (s.isEmpty()) continue;
-            acc.add(s);
-            accColors.add(PvItems.rarityColor(s));
+        List<ItemStack> bag = new ArrayList<>();
+        for (ItemStack s : got.get(2)) if (!s.isEmpty()) bag.add(s);
+        List<Integer> bagColors = new ArrayList<>();
+        for (ItemStack s : bag) bagColors.add(PvItems.rarityColor(s));
+        List<Integer> order = new ArrayList<>();
+        for (int i = 0; i < bag.size(); i++) order.add(i);
+        order.sort(java.util.Comparator.comparingInt(i -> -accessoryRarityRank(bagColors.get(i))));
+        for (int i : order) {
+            acc.add(bag.get(i));
+            accColors.add(bagColors.get(i));
         }
 
         List<WardrobeSet> sets = new ArrayList<>(), equipSetList = new ArrayList<>();
         if (armorSets != null) readSets(armorSets, ARMOR_KEYS, sets);
         else if (inv != null && inv.has("wardrobe_contents")) readLegacyWardrobe(PvItems.decode(inv.get("wardrobe_contents")), sets);
-        fillEquipped(sets, wardrobeEquipped, newArmor);
+        fillEquipped(sets, wardrobeEquipped, armor);
         if (equipSets != null) readSets(equipSets, EQUIPMENT_KEYS, equipSetList);
         fillEquipped(equipSetList, equipmentWardrobeEquipped, newEquip);
 
         inventory = got.get(0);
-        armor = newArmor;
         equipment = newEquip;
         accessoryColors = accColors;
         accessories = acc;
         wardrobe = sets;
         equipmentWardrobe = equipSetList;
+    }
+
+    static int accessoryRarityRank(int rgb) {
+        return switch (rgb) {
+            case 0xFFFFFF -> 1; // common
+            case 0x55FF55 -> 2; // uncommon
+            case 0x5555FF -> 3; // rare
+            case 0xAA00AA -> 4; // epic
+            case 0xFFAA00 -> 5; // legendary
+            case 0xFF55FF -> 6; // mythic
+            case 0x55FFFF -> 7; // divine
+            case 0xFF5555 -> 8; // special / very special
+            case 0xAA0000 -> 9; // ultimate / admin
+            default -> 0;
+        };
     }
 
     private void loadStorage(JsonObject m) {

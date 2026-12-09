@@ -3,6 +3,8 @@ package com.phantomaddons.features.supplies.tentaclewarn;
 import com.phantomaddons.PhantomAddons;
 import com.phantomaddons.PhantomConfig;
 import com.phantomaddons.features.supplies.pearlwaypoints.PearlWaypointManager;
+import com.phantomaddons.features.supplies.tentaclereach.KnownTentacleSpots;
+import com.phantomaddons.features.supplies.tentaclereach.TentacleMemory;
 import com.phantomaddons.features.supplies.tentaclereach.TentacleReach;
 import com.phantomaddons.phase.KuudraPhaseTracker;
 import net.minecraft.client.Minecraft;
@@ -39,6 +41,7 @@ public final class TentacleGrabWarning {
     private static final double CUBE_PAD = 0.06;
     private static final boolean DEBUG = true;
     private static final double LUNGE_EPS = 0.02;
+    private static final double READY_MARGIN_TICKS = 2;   // a tentacle ready this much later than another can't be the red one
     private static final long   STALE_TICKS = 40;
     private static final long   RISE_GRACE_MS = 250;
 
@@ -105,7 +108,8 @@ public final class TentacleGrabWarning {
             double hx = mob.getX() - player.x, hz = mob.getZ() - player.z;   // horizontal only: tentacles are tall, so 3D distance would clip them
             if (hx * hx + hz * hz > TRACK_DISTANCE * TRACK_DISTANCE) continue;
             if (mob.isInvisible()) {
-                if (TentacleReach.isBridgeAnimation(mob.getX(), mob.getZ()) && !cubes.containsKey(mob.getUUID())) continue;   // the bridge animation, not a tentacle
+                if (!cubes.containsKey(mob.getUUID()) && (TentacleReach.isBridgeAnimation(mob.getX(), mob.getZ())
+                        || !KnownTentacleSpots.isKnown(mob.getX(), mob.getZ()))) continue;   // an animation or a mob, not a known tentacle
                 anchors.add(mob);
             } else {
                 chain.add(mob);
@@ -168,7 +172,24 @@ public final class TentacleGrabWarning {
             }
             if (conf >= min && conf > 0f) scored.add(new Scored(mob, dist, ticksToRest(c, mob.getY()), conf));
         }
-        scored.sort(Comparator.<Scored>comparingDouble(s -> -Math.round(s.confidence() * 100f))
+
+        double latest = scored.stream().mapToDouble(Scored::readyTicks).min().orElse(0) + READY_MARGIN_TICKS;
+        Map<Scored, int[]> record = new HashMap<>();   // {times passed over, times chosen}, against the others ready in time
+        for (Scored s : scored) {
+            Cube own = cubes.get(s.mob().getUUID());
+            int[] tally = new int[2];
+            for (Scored o : scored) {
+                if (s.readyTicks() > latest || o.readyTicks() > latest) continue;
+                Cube other = cubes.get(o.mob().getUUID());
+                if (TentacleMemory.hasBeaten(other.anchorX, other.anchorZ, own.anchorX, own.anchorZ)) tally[0]++;
+                if (TentacleMemory.hasBeaten(own.anchorX, own.anchorZ, other.anchorX, other.anchorZ)) tally[1]++;
+            }
+            record.put(s, tally);
+        }
+        scored.sort(Comparator.<Scored>comparingInt(s -> s.readyTicks() > latest ? 1 : 0)
+                .thenComparingInt(s -> record.get(s)[0])
+                .thenComparingInt(s -> -record.get(s)[1])
+                .thenComparingDouble(s -> -Math.round(s.confidence() * 100f))
                 .thenComparingDouble(Scored::readyTicks));
 
         List<Target> out = new ArrayList<>(scored.size());

@@ -22,7 +22,7 @@ public final class PvData {
     }
 
     public final UUID uuid;
-    public final String name;
+    public volatile String name; // replaced if Mojang reports a newer one after the profile is already showing
     public final List<Profile> profiles;
     public final boolean testData;
     public final boolean extras;

@@ -37,6 +37,7 @@ public class LivingEntitySwingMixin {
 
         if ((Object) this instanceof Player swinger) {
             com.phantomaddons.features.boss.rend.RendPullAttribution.onPlayerSwing(swinger, swinger.getMainHandItem());
+            com.phantomaddons.logging.HeldItemLogger.onSwing(swinger);
         }
 
         Minecraft mc = Minecraft.getInstance();

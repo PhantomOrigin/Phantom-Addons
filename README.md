@@ -65,6 +65,7 @@
 - Tentacle Grab Prediction
 - Tentacle Reach Highlight
 - Inside Tentacle Range Notification
+- Pearl Cancel Helper
 </details>
 
 <details>
@@ -161,6 +162,9 @@
 - Legacy Rod Physics
 - Lava Bobber Fix
 - Fix Capitalised Commands
+- Nucleus Route Helper
+- Enderman Laser Prediction
+- T5 Wolf Chief Solver
 </details>
 
 ---
@@ -205,7 +209,7 @@ Type these in party chat. They can be switched on or off in the settings.
 ### Instructions
 
 1. Download the mod from [Modrinth](https://modrinth.com/mod/phantom-addons) or [GitHub](https://github.com/PhantomOrigin/Phantom-Addons/releases/latest).
-2. Put the `.jar` in your `mods` folder. You'll need [Fabric Loader](https://fabricmc.net/use/), the [Fabric API](https://modrinth.com/mod/fabric-api) and [Sodium](https://modrinth.com/mod/sodium). The lava transparency, colour and "replace with water" effects are built on Sodium's fluid renderer.
+2. Put the `.jar` in your `mods` folder. You'll need [Fabric Loader](https://fabricmc.net/use/), the [Fabric API](https://modrinth.com/mod/fabric-api), the [Hypixel Mod API](https://modrinth.com/mod/hypixel-mod-api) and [Sodium](https://modrinth.com/mod/sodium). The lava transparency, colour and "replace with water" effects are built on Sodium's fluid renderer.
 3. Launch the game and type `/pa` to open the settings.
 
 <details>

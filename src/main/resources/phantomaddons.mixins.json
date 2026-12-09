@@ -16,12 +16,15 @@
     "HandledScreenMixin",
     "AbstractRecipeBookScreenMixin",
     "LivingEntitySwingMixin",
+    "ServerTickMixin",
     "ItemRendererScaleMixin",
     "PlayerInventoryAccessor",
     "ItemDisplayAccessor",
     "BossHealthOverlayAccessor",
     "BossHealthOverlayMixin",
     "ArmorStandRendererMixin",
+    "ChiefGlowMixin",
+    "ChiefTintMixin",
     "FallingBlockMixin",
     "FishingHookMixin",
     "FishingHookRendererMixin",
@@ -33,7 +36,11 @@
     "ChatComponentMixin",
     "ChatComponentAccessor",
     "ChatScreenMixin",
-    "OpenScreenPacketMixin"
+    "OpenScreenPacketMixin",
+    "PvDimStateMixin",
+    "PvDimRendererMixin",
+    "PvModelFadeMixin",
+    "PvModelArmsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -463,8 +463,7 @@ public class PhantomScreen extends Screen {
             if (!(mx >= px() && mx <= px() + SIDEBAR_W - 1 && my >= ty && my <= ty + r.h())) continue;
 
             if (r.isHeader()) {
-                ANIM.putIfAbsent("cat:" + r.label(), isCategoryExpanded(r.label()) ? 1f : 0f);
-                EXPANDED.put("cat:" + r.label(), !isCategoryExpanded(r.label()));
+                toggleCategory(r.label());
                 return true;
             }
             if (r.h() < TAB_ROW_H - 1) continue; // skip rows still animating in/out
@@ -668,6 +667,12 @@ public class PhantomScreen extends Screen {
 
     private static boolean isCategoryExpanded(String category) {
         return EXPANDED.getOrDefault("cat:" + category, false);
+    }
+
+    private static void toggleCategory(String category) {
+        boolean open = !isCategoryExpanded(category);
+        for (String key : CATEGORY_KEYS) EXPANDED.put(key, false);
+        EXPANDED.put("cat:" + category, open);
     }
 
     private static boolean hasVisibleContent(Node n) {

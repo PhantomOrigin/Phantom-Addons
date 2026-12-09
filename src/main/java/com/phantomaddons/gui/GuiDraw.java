@@ -97,6 +97,13 @@ public final class GuiDraw {
         cornerTile(ctx, x2 - r, y2 - r, r, roundBR, CORNER_BR, color);
     }
 
+    private static final Identifier SLOT_BOX = Identifier.fromNamespaceAndPath("phantomaddons", "textures/gui/slot_box.png");
+
+    public static void slotBox(GuiGraphicsExtractor ctx, int x, int y, int size, int color) {
+        ctx.blit(RenderPipelines.GUI_TEXTURED, SLOT_BOX, x, y, 0f, 0f, size, size,
+                CORNER_TEX_SIZE, CORNER_TEX_SIZE, CORNER_TEX_SIZE, CORNER_TEX_SIZE, color);
+    }
+
     private static void cornerTile(GuiGraphicsExtractor ctx, int x, int y, int r, boolean rounded, Identifier tex, int color) {
         if (!rounded) { ctx.fill(x, y, x + r, y + r, color); return; }
         ctx.blit(RenderPipelines.GUI_TEXTURED, tex, x, y, 0f, 0f, r, r,

@@ -66,6 +66,7 @@ public class PhantomAddons implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        DataFeatures.registerDevTools();
         LOGGER.info("PhantomAddons initialised");
 
         org.apache.logging.log4j.core.Logger rootLogger =
@@ -147,6 +148,7 @@ public class PhantomAddons implements ClientModInitializer {
         com.phantomaddons.features.boss.KuudraHpHud.register();
         com.phantomaddons.features.abilities.AbilityCooldowns.register();
         com.phantomaddons.features.abilities.AbilityHud.register();
+        com.phantomaddons.features.mining.nucleus.NucleusRouteHelper.register();
 
         com.phantomaddons.features.misckuudra.profittracker.ProfitStore.load();
         com.phantomaddons.features.misckuudra.profittracker.ProfitHud.register();
@@ -357,6 +359,19 @@ public class PhantomAddons implements ClientModInitializer {
                         return 1;
                     }));
 
+            dispatcher.register(ClientCommands.literal("helditemlog")
+                    .executes(ctx -> {
+                        if (!PhantomConfig.isDeveloperFeaturesEnabled()) {
+                            ctx.getSource().sendFeedback(Component.literal("Developer Features is disabled (About tab)."));
+                            return 0;
+                        }
+                        boolean next = !com.phantomaddons.logging.HeldItemLogger.isEnabled();
+                        com.phantomaddons.logging.HeldItemLogger.setEnabled(next);
+                        ctx.getSource().sendFeedback(Component.literal("Held item logging (skip + boss phases): " + next));
+                        LOGGER.info("[PhantomAddons] Held item logging = {}", next);
+                        return 1;
+                    }));
+
             dispatcher.register(ClientCommands.literal("phantomdebug")
                     .executes(ctx -> {
                         if (!PhantomConfig.isDeveloperFeaturesEnabled()) {
@@ -444,6 +459,7 @@ public class PhantomAddons implements ClientModInitializer {
         PearlWaypointManager.reset();
         com.phantomaddons.features.supplies.tentaclewarn.TentacleGrabWarning.reset();
         com.phantomaddons.features.supplies.tentaclereach.TentacleReach.reset();
+        com.phantomaddons.features.supplies.tentaclereach.TentacleMemory.reset();
         PearlTitleListener.reset();
         SoloDetector.onPhaseEnd();
         KuudraTierDetector.reset();
@@ -470,6 +486,7 @@ public class PhantomAddons implements ClientModInitializer {
         RendDamage.reset();
         com.phantomaddons.features.boss.rend.RendTracker.reset();
         com.phantomaddons.features.boss.rend.RendPullAttribution.reset();
+        com.phantomaddons.logging.HeldItemLogger.reset();
         com.phantomaddons.features.boss.backbone.BackboneProgressBar.reset();
         bossJumpBlockerReset();
         com.phantomaddons.features.boss.bonetiming.BoneTimingAssist.reset();
@@ -482,6 +499,7 @@ public class PhantomAddons implements ClientModInitializer {
         CratePriority.reset();
         com.phantomaddons.features.stundps.DpsWaypoint.reset();
         DataFeatures.onDisconnect();
+        com.phantomaddons.features.slayers.SlayerHooks.onDisconnect();
     }
 
     private void registerTickEvents() {
@@ -507,9 +525,8 @@ public class PhantomAddons implements ClientModInitializer {
                 openGuiKeyPrevDown = false;
             }
 
-            if (PhantomConfig.isPearlWaypointsEnabled()
-                    && KuudraPhaseTracker.isSupplyCollectionPhase()) {
-                PearlTitleListener.tick();
+            if (KuudraPhaseTracker.isSupplyCollectionPhase()) {
+                PearlTitleListener.tick();   // notices an interrupted pickup, which several features rely on
             }
 
             AutoGFS.flushCommands(client);
@@ -531,11 +548,14 @@ public class PhantomAddons implements ClientModInitializer {
             com.phantomaddons.features.pv.ChatCards.tick();
             com.phantomaddons.features.supplies.giant.SupplyGiantHitbox.tick(client);
             com.phantomaddons.features.supplies.giant.GiantHitboxOutline.tick(client);
+            com.phantomaddons.features.supplies.tentaclereach.TentacleMemory.tick(client);   // before the warning, which reads it
             com.phantomaddons.features.supplies.tentaclewarn.TentacleGrabWarning.tick(client);
             com.phantomaddons.features.supplies.tentaclereach.TentacleReach.tick(client);
             GiantYLogger.tick(client);
             KuudraStationaryLogger.tick(client);
+            com.phantomaddons.logging.HeldItemLogger.tick(client);
             DataFeatures.tick(client);
+            com.phantomaddons.features.slayers.SlayerHooks.tick(client);
             com.phantomaddons.features.boss.rend.RendTracker.tick();
             com.phantomaddons.features.boss.rend.BonemerangHitTracker.tick(client);
             com.phantomaddons.features.boss.backbone.BackboneProgressBar.tick();

@@ -21,7 +21,8 @@
     "fabricloader": ">=0.17.0",
     "fabric-api": "*",
     "minecraft": "${minecraft_compat}",
-    "sodium": "*"
+    "sodium": "*",
+    "hypixel-mod-api": "*"
   }
 }
 

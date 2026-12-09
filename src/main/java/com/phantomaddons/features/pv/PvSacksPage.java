@@ -16,6 +16,7 @@ import java.util.Set;
 import java.util.WeakHashMap;
 
 import static com.phantomaddons.gui.GuiDraw.roundedFill;
+import static com.phantomaddons.gui.GuiDraw.slotBox;
 import static com.phantomaddons.gui.Theme.*;
 
 final class PvSacksPage {
@@ -117,18 +118,18 @@ final class PvSacksPage {
         for (int i = 0; i < items.size(); i++) {
             amounts[i] = countOf(counts, items.get(i));
             int sx = gx + (i % 9) * (sz + g), sy = gy + (i / 9) * (sz + g);
-            roundedFill(ctx, sx, sy, sx + sz, sy + sz, PvScreen.slotBg(), 3);
+            slotBox(ctx, sx, sy, sz, PvScreen.slotBg());
             s.item(ctx, stackFor(items.get(i)), sx + 1, sy + 1, sz - 2);
         }
         ctx.nextStratum();
         float cs = 0.6f * s.es;
         for (int i = 0; i < items.size(); i++) {
             int sx = gx + (i % 9) * (sz + g), sy = gy + (i / 9) * (sz + g);
-            if (amounts[i] <= 0) roundedFill(ctx, sx + 1, sy + 1, sx + sz - 1, sy + sz - 1, 0x88000000, 2);
+            if (amounts[i] <= 0) slotBox(ctx, sx + 1, sy + 1, sz - 2, 0x88000000);
             String c = PvScreen.fmt(amounts[i]);
             s.text(ctx, c, sx + sz - 1 - s.textW(c, cs), sy + sz - s.lineH(cs), amounts[i] > 0 ? 0xFFFFFFFF : C_TEXT, cs);
             if (s.hovered(mx, my, sx, sy, sz, sz)) {
-                roundedFill(ctx, sx, sy, sx + sz, sy + sz, overlay(0x28), 3);
+                slotBox(ctx, sx, sy, sz, overlay(0x28));
                 s.tooltip(itemName(items.get(i)), "§7Amount: §e" + PvScreen.fmtFull(amounts[i]));
             }
         }

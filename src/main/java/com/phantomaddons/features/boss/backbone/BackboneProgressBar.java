@@ -6,7 +6,8 @@ import com.phantomaddons.phase.KuudraPhaseTracker;
 
 public final class BackboneProgressBar {
 
-    private static final int BASE_HIT_TICKS = 22;
+    public static final int BASE_HIT_TICKS = 22;
+    public static final long HIT_MS = BASE_HIT_TICKS * 50L;
 
     private static int     ticksRemaining = -1;
     private static int     startingTicks  = -1;

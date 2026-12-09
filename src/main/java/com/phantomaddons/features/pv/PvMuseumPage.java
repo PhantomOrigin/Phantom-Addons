@@ -10,14 +10,12 @@ import java.time.Instant;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.WeakHashMap;
 
 final class PvMuseumPage {
 
@@ -33,7 +31,7 @@ final class PvMuseumPage {
     private static final int UPGRADES = CATEGORIES.length;
 
     private static final Map<JsonObject, java.util.concurrent.CompletableFuture<Map<String, List<ItemStack>>>> DECODED =
-            Collections.synchronizedMap(new WeakHashMap<>());
+            new com.google.common.collect.MapMaker().weakKeys().makeMap();
 
     static int render(PvPages.Ctx c) {
         PvScreen s = c.s();
@@ -67,23 +65,10 @@ final class PvMuseumPage {
         if (cat.equals("special")) return yy - y0 + special(c, museum, x0, yy, avail);
 
         // ── Category grid ──
-        List<String> ids = new ArrayList<>();
-        JsonElement list = PvJson.path(consts, "items", cat);
-        if (list != null && list.isJsonArray()) for (JsonElement e : list.getAsJsonArray()) ids.add(e.getAsString());
-        Set<String> known = new HashSet<>();
-        JsonObject allLists = PvJson.obj(consts, "items");
-        if (allLists != null) for (var e : allLists.entrySet())
-            if (e.getValue().isJsonArray()) for (JsonElement id : e.getValue().getAsJsonArray()) known.add(id.getAsString());
-        for (String id : items.keySet()) if (!known.contains(id) && guessCategory(id).equals(cat)) ids.add(id);
-
-        Map<String, State> states = states(ids, items, PvJson.obj(consts, "children"));
-        int donated = 0, covered = 0, borrowed = 0;
-        for (String id : ids) {
-            State st = states.get(id);
-            if (st == State.DONATED) donated++;
-            else if (st == State.COVERED) covered++;
-            if (st == State.DONATED && borrowed(items, id)) borrowed++;
-        }
+        Layout layout = layout(cat, items, consts);
+        List<String> ids = layout.ids();
+        Map<String, State> states = layout.states();
+        int donated = layout.donated(), covered = layout.covered(), borrowed = layout.borrowed();
         int max = (int) PvJson.num(consts, ids.size(), "max_values", cat);
         String progress = "§7Donated §f" + (donated + covered) + "§7/" + max
                 + (covered > 0 ? "  §8(" + covered + " by higher tiers)" : "")
@@ -101,14 +86,17 @@ final class PvMuseumPage {
         int slot = Math.max(14, Math.round(20 * es)), g = PvScreen.gapFor(slot);
         int cols = Math.max(1, (avail + g) / (slot + g));
         int gx = x0 + (avail - (cols * (slot + g) - g)) / 2;
+        List<int[]> shaded = new ArrayList<>(); // x, y, shade: drawn together once every item is down
         for (int i = 0; i < ids.size(); i++) {
             String id = ids.get(i);
             State st = states.get(id);
             int sx = gx + (i % cols) * (slot + g), sy = yy + (i / cols) * (slot + g);
+            if (i % cols == 0) c.g().nextStratum(); // layers are per row, which keeps big grids fast
+            if (s.offscreen(sy, slot)) continue;
             String pieceId = armorToId != null && armorToId.has(id) ? armorToId.get(id).getAsString() : id;
             if (st == State.DONATED) {
                 ItemStack shown = pick(decoded.get(id), pieceId);
-                GuiDraw.roundedFill(c.g(), sx - 1, sy - 1, sx + slot + 1, sy + slot + 1, borrowed(items, id) ? DARK_GREEN : GREEN, 4);
+                GuiDraw.slotBox(c.g(), sx - 1, sy - 1, slot + 2, borrowed(items, id) ? DARK_GREEN : GREEN);
                 s.slotNoTooltip(c.g(), sx, sy, slot, shown.isEmpty() ? s.repoIcon(pieceId, Items.BARRIER) : shown);
                 if (s.hovered(c.mx(), c.my(), sx, sy, slot, slot)) {
                     List<String> tip = new ArrayList<>();
@@ -125,10 +113,9 @@ final class PvMuseumPage {
                     s.tooltipLines(tip);
                 }
             } else {
-                GuiDraw.roundedFill(c.g(), sx - 1, sy - 1, sx + slot + 1, sy + slot + 1, st == State.COVERED ? GREEN : RED, 4);
+                GuiDraw.slotBox(c.g(), sx - 1, sy - 1, slot + 2, st == State.COVERED ? GREEN : RED);
                 s.slotNoTooltip(c.g(), sx, sy, slot, s.repoIcon(pieceId, Items.BARRIER));
-                c.g().nextStratum();
-                GuiDraw.roundedFill(c.g(), sx, sy, sx + slot, sy + slot, st == State.COVERED ? 0x55000000 : 0x66000000, 3);
+                shaded.add(new int[] { sx, sy, st == State.COVERED ? 0x55000000 : 0x66000000 });
                 if (s.hovered(c.mx(), c.my(), sx, sy, slot, slot)) {
                     s.tooltip(nameOf(ItemStack.EMPTY, pieceId, id),
                             st == State.COVERED ? "§aDonated via a higher tier" : "§cNot donated",
@@ -136,8 +123,47 @@ final class PvMuseumPage {
                 }
             }
         }
+        if (!shaded.isEmpty()) {
+            c.g().nextStratum(); // one new layer for all of them: a layer per item is slow
+            for (int[] q : shaded) GuiDraw.slotBox(c.g(), q[0], q[1], slot, q[2]);
+        }
         yy += ((ids.size() + cols - 1) / cols) * (slot + g);
         return yy - y0;
+    }
+
+    private record Layout(List<String> ids, Map<String, State> states, int donated, int covered, int borrowed) {}
+
+    private static JsonObject layoutItems, layoutConsts;
+    private static final Map<String, Layout> LAYOUTS = new HashMap<>();
+
+    private static Layout layout(String cat, JsonObject items, JsonObject consts) {
+        if (items != layoutItems || consts != layoutConsts) {
+            LAYOUTS.clear();
+            layoutItems = items;
+            layoutConsts = consts;
+        }
+        return LAYOUTS.computeIfAbsent(cat, k -> buildLayout(k, items, consts));
+    }
+
+    private static Layout buildLayout(String cat, JsonObject items, JsonObject consts) {
+        List<String> ids = new ArrayList<>();
+        JsonElement list = PvJson.path(consts, "items", cat);
+        if (list != null && list.isJsonArray()) for (JsonElement e : list.getAsJsonArray()) ids.add(e.getAsString());
+        Set<String> known = new HashSet<>();
+        JsonObject allLists = PvJson.obj(consts, "items");
+        if (allLists != null) for (var e : allLists.entrySet())
+            if (e.getValue().isJsonArray()) for (JsonElement id : e.getValue().getAsJsonArray()) known.add(id.getAsString());
+        for (String id : items.keySet()) if (!known.contains(id) && guessCategory(id).equals(cat)) ids.add(id);
+
+        Map<String, State> states = states(ids, items, PvJson.obj(consts, "children"));
+        int donated = 0, covered = 0, borrowed = 0;
+        for (String id : ids) {
+            State st = states.get(id);
+            if (st == State.DONATED) donated++;
+            else if (st == State.COVERED) covered++;
+            if (st == State.DONATED && borrowed(items, id)) borrowed++;
+        }
+        return new Layout(ids, states, donated, covered, borrowed);
     }
 
     private static int upgrades(PvPages.Ctx c, JsonObject museum, JsonObject items, JsonObject consts, int x, int y, int w) {
@@ -176,16 +202,17 @@ final class PvMuseumPage {
         for (int i = 0; i < entries.size(); i++) {
             PvMuseumUpgrades.Entry e = entries.get(i);
             int sx = gx + (i % cols) * (slot + g), sy = gy + (i / cols) * (slot + g);
+            if (i % cols == 0) c.g().nextStratum();
             if (s.offscreen(sy, slot)) continue;
             String pieceId = armorToId != null && armorToId.has(e.id()) ? armorToId.get(e.id()).getAsString() : e.id();
             PvItems.RepoItem repo = PvItems.repoItem(pieceId);
             ItemStack icon = s.repoIcon(pieceId, Items.BARRIER);
-            if (e.owned()) GuiDraw.roundedFill(c.g(), sx - 1, sy - 1, sx + slot + 1, sy + slot + 1, OWNED, 4);
+            if (e.owned()) GuiDraw.slotBox(c.g(), sx - 1, sy - 1, slot + 2, OWNED);
             PvScreen.rarityBg(c.g(), sx, sy, slot, repo != null ? PvItems.rarityColor(repo.stack()) : -1);
             s.item(c.g(), icon, sx + 1, sy + 1, slot - 2);
             if (s.hovered(c.mx(), c.my(), sx, sy, slot, slot)) {
                 c.g().nextStratum();
-                GuiDraw.roundedFill(c.g(), sx, sy, sx + slot, sy + slot, PvTheme.overlay(0x28), 3);
+                GuiDraw.slotBox(c.g(), sx, sy, slot, PvTheme.overlay(0x28));
                 List<String> tip = new ArrayList<>();
                 tip.add(nameOf(ItemStack.EMPTY, pieceId, e.id()));
                 tip.add("§7" + PvProfileView.prettify(e.category()));
@@ -251,13 +278,13 @@ final class PvMuseumPage {
             JsonObject items = PvJson.obj(m, "items");
             if (items != null) for (var e : items.entrySet()) out.put(e.getKey(), PvItems.decode(PvJson.path(e.getValue(), "items")));
             return out;
-        }, PvItems.EXECUTOR));
+        }, PvItems.VIEWS));
         return f.isDone() && !f.isCompletedExceptionally() ? f.join() : null;
     }
 
     private static Map<String, List<ItemStack>> decodedSpecial(JsonObject entry) {
         var f = DECODED.computeIfAbsent(entry, k -> java.util.concurrent.CompletableFuture.supplyAsync(
-                () -> Map.of("", PvItems.decode(k.get("items"))), PvItems.EXECUTOR));
+                () -> Map.of("", PvItems.decode(k.get("items"))), PvItems.VIEWS));
         return f.isDone() && !f.isCompletedExceptionally() ? f.join() : null;
     }
 

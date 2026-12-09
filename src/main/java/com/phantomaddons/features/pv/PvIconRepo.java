@@ -32,12 +32,19 @@ public final class PvIconRepo {
     private static volatile Map<String, Pet> pets;
     private static volatile boolean failed;
     private static CompletableFuture<Void> loading;
+    private static final CompletableFuture<Void> usable = new CompletableFuture<>();
 
     private PvIconRepo() {}
 
     public static synchronized void load() {
         if (loading != null) return;
-        loading = CompletableFuture.runAsync(PvIconRepo::loadNow, PvItems.EXECUTOR);
+        loading = CompletableFuture.runAsync(PvIconRepo::loadNow, PvItems.LOADER)
+                .whenComplete((ok, err) -> usable.complete(null));
+    }
+
+    static CompletableFuture<Void> usable() {
+        load();
+        return usable;
     }
 
     public static boolean ready()  { return items != null && pets != null; }
@@ -48,6 +55,13 @@ public final class PvIconRepo {
 
     private static void loadNow() {
         Path dir = PhantomPaths.resolve("pv_cache").resolve("icons");
+        boolean saved = false;
+        try {
+            saved = readSaved(dir);
+        } catch (RuntimeException e) {
+            PhantomAddons.LOGGER.warn("[PV] saved icon data is unreadable: {}", e.toString());
+        }
+        if (saved) usable.complete(null);
         try {
             Files.createDirectories(dir);
             JsonObject local = readJson(dir.resolve("shas.json"));
@@ -57,6 +71,7 @@ public final class PvIconRepo {
             } catch (IOException | RuntimeException e) {
                 PhantomAddons.LOGGER.warn("[PV] icon repo unreachable, using cached copy if there is one: {}", e.getMessage());
             }
+            boolean changed = false;
             if (remote != null) {
                 for (String f : FILES) {
                     String want = PvJson.str(remote, null, "files", f);
@@ -66,19 +81,34 @@ public final class PvIconRepo {
                     String body = get(BASE + f + ".min.json");
                     if (!want.equals(sha1(body))) throw new IOException(f + ".min.json hash mismatch");
                     Files.writeString(file, body);
+                    changed = true;
                 }
                 Files.writeString(dir.resolve("shas.json"), remote.toString());
             }
-            items = parseItems(readJson(dir.resolve("items.min.json")));
-            pets = parsePets(readJson(dir.resolve("pets.min.json")));
-            if (items.isEmpty()) throw new IOException("no cached icon data");
+            if (changed || !saved) {
+                if (!readSaved(dir)) throw new IOException("no cached icon data");
+                PvItems.forgetIconItems();
+            }
             PhantomAddons.LOGGER.info("[PV] icon repo loaded: {} items, {} pets", items.size(), pets.size());
         } catch (IOException | RuntimeException e) {
+            if (saved) {
+                PhantomAddons.LOGGER.warn("[PV] couldn't update the icon repo, keeping the saved copy: {}", e.toString());
+                return;
+            }
             failed = true;
             items = null;
             pets = null;
             PhantomAddons.LOGGER.warn("[PV] icon repo unavailable, falling back to per-item downloads", e);
         }
+    }
+
+    private static boolean readSaved(Path dir) {
+        Map<String, Item> newItems = parseItems(readJson(dir.resolve("items.min.json")));
+        if (newItems.isEmpty()) return false;
+        Map<String, Pet> newPets = parsePets(readJson(dir.resolve("pets.min.json")));
+        pets = newPets;
+        items = newItems;
+        return true;
     }
 
     private static Map<String, Item> parseItems(JsonObject root) {

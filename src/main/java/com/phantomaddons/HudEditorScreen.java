@@ -21,7 +21,6 @@ public class HudEditorScreen extends Screen {
         "Profit Tracker", "Chest Value", "Backbone Progress Bar", "Chest Tracker",
         "Stun Reminder", "Tentacle Warning", "Tentacle Reach Warning"
     };
-    /** The Ability Cooldowns elements after the fixed ones: the one stacked list, or one icon per ability. */
     private List<String> abilityIds = List.of();
     private int n = BASE_N;
     private float[] px = new float[BASE_N];
@@ -44,7 +43,6 @@ public class HudEditorScreen extends Screen {
         var ab = PhantomConfig.abilities();
         if (!ab.enabled) abilityIds = List.of();
         else {
-            // one element per group that has something in it, then one per ability that has its own icon
             var ids = new ArrayList<String>();
             for (int g : ab.activeGroups()) ids.add(LIST_PREFIX + g);
             ids.addAll(ab.individualAbilities());
@@ -121,6 +119,32 @@ public class HudEditorScreen extends Screen {
         px[14] = PhantomConfig.getTentacleReachWarnHudX();
         py[14] = PhantomConfig.getTentacleReachWarnHudY();
         ps[14] = PhantomConfig.getTentacleReachWarnHudScale();
+
+        shown = new boolean[n];
+        for (int i = 0; i < n; i++) shown[i] = i >= BASE_N || isFeatureEnabled(i);
+    }
+
+    private boolean[] shown = new boolean[BASE_N];
+
+    private static boolean isFeatureEnabled(int i) {
+        return switch (i) {
+            case 0  -> PhantomConfig.isEatenTimerEnabled();
+            case 1  -> PhantomConfig.isKuudraDirectionEnabled();
+            case 2  -> PhantomConfig.isSplitTimerEnabled();
+            case 3  -> true; // crate pickup progress: smooth crate pickup, or the restyled pickup title when that is off
+            case 4  -> PhantomConfig.isBuildProgressHudEnabled();
+            case 5  -> true; // notifications come from many features
+            case 6  -> PhantomConfig.isCratePriorityEnabled();
+            case 7  -> PhantomConfig.isKuudraHpHudEnabled();
+            case 8  -> PhantomConfig.isProfitTrackerEnabled();
+            case 9  -> PhantomConfig.isProfitTrackerEnabled() && PhantomConfig.isChestValueGuiEnabled();
+            case 10 -> PhantomConfig.isBackboneProgressBarEnabled();
+            case 11 -> PhantomConfig.isChestTrackerVisible();
+            case 12 -> PhantomConfig.isStunReminderEnabled();
+            case 13 -> PhantomConfig.isTentacleGrabWarningEnabled() && PhantomConfig.isTentacleGrabHudEnabled();
+            case 14 -> PhantomConfig.isTentacleReachEnabled() && PhantomConfig.isTentacleReachWarning();
+            default -> true;
+        };
     }
 
     @Override
@@ -212,6 +236,7 @@ public class HudEditorScreen extends Screen {
 
         int hoveredIdx = draggingIdx >= 0 ? -1 : elementAt(mx, my);
         for (int i = 0; i < n; i++) {
+            if (!shown[i]) continue;
             int[] b = box(i);
             int bx = b[0], by = b[1], bw = b[2], bh = b[3];
             boolean active = i == draggingIdx || i == hoveredIdx;
@@ -275,7 +300,6 @@ public class HudEditorScreen extends Screen {
     }
 
     private static final String LIST_PREFIX = "#list:";
-    /** How many lines of a list the editor shows: it always grows downward from the top, one line per ability used. */
     private static final int LIST_PREVIEW_LINES = 3;
 
     private static boolean isList(String id) { return id.startsWith(LIST_PREFIX); }
@@ -441,7 +465,7 @@ public class HudEditorScreen extends Screen {
     }
 
     private int elementAt(double mx, double my) {
-        for (int i = 0; i < n; i++) if (hit(box(i), mx, my)) return i;
+        for (int i = 0; i < n; i++) if (shown[i] && hit(box(i), mx, my)) return i;
         return -1;
     }
 

@@ -183,7 +183,22 @@ final class PvHuntingPage {
         return dungeonCache;
     }
 
-    private static List<Shard> shards(JsonObject m, JsonObject consts) {
+    private static JsonObject shardsMember, shardsConsts, shardsBins, shardsBazaar;
+    private static List<Shard> shardsCache;
+
+    private static synchronized List<Shard> shards(JsonObject m, JsonObject consts) {
+        JsonObject bins = PvConstants.lowestBins(), bazaar = PvConstants.bazaar();
+        if (shardsCache == null || m != shardsMember || consts != shardsConsts || bins != shardsBins || bazaar != shardsBazaar) {
+            shardsCache = List.copyOf(buildShards(m, consts));
+            shardsMember = m;
+            shardsConsts = consts;
+            shardsBins = bins;
+            shardsBazaar = bazaar;
+        }
+        return shardsCache;
+    }
+
+    private static List<Shard> buildShards(JsonObject m, JsonObject consts) {
         JsonObject stacks = PvJson.obj(m, "attributes", "stacks");
         Map<String, JsonObject> owned = new HashMap<>();
         JsonElement ownedList = PvJson.path(m, "shards", "owned");
@@ -272,6 +287,8 @@ final class PvHuntingPage {
         for (int i = 0; i < shards.size(); i++) {
             Shard sh = shards.get(i);
             int cx = x + (i % cols) * (cw + gap), cy = y + (i / cols) * (ch + gap);
+            if (i % cols == 0) c.g().nextStratum(); // layers are per row, which keeps big grids fast
+            if (s.offscreen(cy, ch)) continue; // there are far more cards than fit on screen
             boolean hov = s.hovered(c.mx(), c.my(), cx, cy, cw, ch);
             GuiDraw.roundedFill(c.g(), cx, cy, cx + cw, cy + ch, PvTheme.overlay(hov ? 0x1C : sh.obtained() ? 0x12 : 0x07), 5);
             s.slotNoTooltip(c.g(), cx + ip, cy + (ch - icon) / 2, icon, s.repoIcon(sh.icon, Items.PRISMARINE_SHARD));
@@ -341,10 +358,19 @@ final class PvHuntingPage {
         return cost == 0 ? "§aowned" : "§6" + PvPages.shortNum(cost);
     }
 
+    private static final Map<String, String> FITTED = new HashMap<>();
+
     private static String fit(PvScreen s, String text, int w, float scale) {
-        if (s.textW(text, scale) <= w) return text;
+        String key = w + "|" + scale + "|" + text;
+        String done = FITTED.get(key);
+        if (done != null) return done;
         String t = text;
-        while (t.length() > 2 && s.textW(t + "…", scale) > w) t = t.substring(0, t.length() - 1);
-        return t + "…";
+        if (s.textW(t, scale) > w) {
+            while (t.length() > 2 && s.textW(t + "…", scale) > w) t = t.substring(0, t.length() - 1);
+            t += "…";
+        }
+        if (FITTED.size() > 4000) FITTED.clear();
+        FITTED.put(key, t);
+        return t;
     }
 }

@@ -96,7 +96,7 @@ public final class TentacleReach {
     private static void update(AbstractCubeMob mob) {
         Cube c = cubes.get(mob.getUUID());
         if (c == null) {
-            if (isBridgeAnimation(mob.getX(), mob.getZ())) return;
+            if (isBridgeAnimation(mob.getX(), mob.getZ()) || !KnownTentacleSpots.isKnown(mob.getX(), mob.getZ())) return;
             cubes.put(mob.getUUID(), new Cube(mob.getX(), mob.getY(), mob.getZ(), tickCount));
             return;
         }

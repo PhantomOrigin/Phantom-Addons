@@ -77,6 +77,8 @@ public final class PearlTitleListener {
         return count > 0 ? count : 20;
     }
 
+    public static int getPercent() { return tracking ? lastPercent : -1; }
+
     public static void tick() {
 
         if (!tracking) return;

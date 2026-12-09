@@ -68,6 +68,15 @@ public final class DataFeatures {
 
     public static boolean hasHighlight() { return HIGHLIGHT; }
 
+    public static void registerDevTools() {
+        try {
+            Class.forName("com.phantomaddons.data.tentacle.TentacleCancelLog").getMethod("register").invoke(null);
+        } catch (ClassNotFoundException e) {
+        } catch (ReflectiveOperationException e) {
+            PhantomAddons.LOGGER.warn("[DataFeatures] couldn't set up the developer tools", e);
+        }
+    }
+
     public static void onDisconnect()                { invoke(gameplayDataLoggerOnDisconnect); }
     public static void tick(Minecraft client)         { invoke(gameplayDataLoggerTick, client); }
     public static void onSupplyPickupStart(int pct)   { invoke(supplyAttemptTrackerOnPickupStart, pct); }

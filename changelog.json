@@ -1,5 +1,34 @@
 [
   {
+    "version": "1.8.0-beta1",
+    "title": "Slayers, Nucleus Route Helper and Rend Pull Rework",
+    "sections": [
+      {
+        "name": "Additions",
+        "items": [
+          "Added a Slayers category with a Wolf tab and an Enderman tab",
+          "Added Chief Solver to the Wolf tab, which outlines the Alpha Chief the Packmaster Soul has possessed",
+          "Added Laser Prediction to the Enderman tab, which draws the Voidgloom Seraph's lasers a couple of seconds before they fire",
+          "Added Nucleus Route Helper which plans the fastest etherwarp route through a chain of blocks you highlight in the Crystal Hollows",
+          "Added Frontbone and Reaper tags to Rend Pull Attribution, which show when someone pulled before the bone hit the backbone or was in Reaper armor",
+          "Added Tentacle Cancel Helper (experimental) which highlights the best locations and directions to face for pearl cancelling"
+        ]
+      },
+      {
+        "name": "Other Changes",
+        "items": [
+          "Reworked Rend Pull Attribution to count Bonemerang pulls, ignore pulls made in Reaper armor and ignore players who are invisible, unloaded or dead",
+          "Improved accuracy of rend pull attribution",
+          "Improved Tentacle Reach Highlight and Tentacle Grab Warning, including a bug where they would detect grabbing tentacles as a new tentacle",
+          "The accessories in the profile viewer are now sorted by rarity and then by price, so newly added accessories no longer sit at the end",
+          "The profile viewer now loads faster and runs more smoothly",
+          "The HUD Editor now only shows the elements of features that are turned on",
+          "Fixed the Pearl Waypoints pickup check not running while Pearl Waypoints was turned off"
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.7.6",
     "title": "Ability Cooldowns and Profile Viewer Updates",
     "sections": [
