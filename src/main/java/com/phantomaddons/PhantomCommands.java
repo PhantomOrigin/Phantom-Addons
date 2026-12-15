@@ -74,11 +74,28 @@ public final class PhantomCommands {
             "§e/phantom setpb §7[tier] [data] — open the PB editor / set a PB manually",
             "§e/phantom phase §7<0-10>|reset — §c[dev]§7 dev tool to view features for a specific phase",
             "§e/phantom pv resetprompt §7— §c[dev]§7 show the new profile viewer popup again",
+            "§e/phantom getpingvals §7— §c[dev]§7 show what each Ping Mode estimates your lowest ping as",
             "§e/t1 §7- §e/t5 §7— join that Kuudra tier's instance directly",
             "§e/kuudra §7[name] — open the Kuudra profile viewer",
     };
 
     private PhantomCommands() {}
+
+    private static String pingText(int ms) { return ms > 0 ? ms + "ms" : "§7none yet"; }
+
+    private static void showPingValues(FabricClientCommandSource src) {
+        var active = PhantomConfig.getPingMode();
+        String mark = " §a< in use";
+        src.sendFeedback(Component.literal(PREFIX + "§e[DEV] Lowest ping estimates"));
+        src.sendFeedback(Component.literal("§7Set Lowest: §f" + pingText(com.phantomaddons.utils.PingSource.setValue())
+                + (active == PhantomConfig.PingMode.SET ? mark : "")));
+        src.sendFeedback(Component.literal("§7Predict Lowest: §f" + pingText(com.phantomaddons.utils.PingSource.predictedValue())
+                + " §8(" + com.phantomaddons.utils.PingSource.sampleCount() + " readings, lowest " + pingText(com.phantomaddons.utils.PingSource.lowestSample()) + "§8)"
+                + (active == PhantomConfig.PingMode.PREDICT ? mark : "")));
+        src.sendFeedback(Component.literal("§7Current Ping: §f" + pingText(com.phantomaddons.utils.PingSource.currentValue())
+                + (active == PhantomConfig.PingMode.CURRENT ? mark : "")));
+        src.sendFeedback(Component.literal("§7Used right now: §f" + pingText(com.phantomaddons.utils.PingSource.get())));
+    }
 
     private static boolean requireDeveloperFeatures(com.mojang.brigadier.context.CommandContext<FabricClientCommandSource> ctx) {
         if (PhantomConfig.isDeveloperFeaturesEnabled()) return true;
@@ -125,6 +142,13 @@ public final class PhantomCommands {
                                                     return 1;
                                                 })
                                         )
+                                )
+                                .then(ClientCommands.literal("getpingvals")
+                                        .executes(ctx -> {
+                                            if (!requireDeveloperFeatures(ctx)) return 0;
+                                            showPingValues(ctx.getSource());
+                                            return 1;
+                                        })
                                 )
                                 .then(ClientCommands.literal("pb")
                                         .executes(ctx -> { showAllPbs(); return 1; })

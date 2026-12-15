@@ -315,10 +315,14 @@ public class PhantomAddons implements ClientModInitializer {
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registryAccess) -> {
 
-            for (String alias : new String[]{"pa", "phantom"}) {
-                dispatcher.register(ClientCommands.literal(alias)
-                        .executes(ctx -> { openGuiNextTick = true; return 1; }));
-            }
+            dispatcher.register(ClientCommands.literal("phantom")
+                    .executes(ctx -> { openGuiNextTick = true; return 1; }));
+            // Take the node that is actually in the tree: if another feature registered /phantom first, the two merged.
+            var phantomRoot = dispatcher.getRoot().getChild("phantom");
+            // /pa is /phantom: anything added under /phantom, by any feature, works under /pa too.
+            dispatcher.register(ClientCommands.literal("pa")
+                    .executes(ctx -> { openGuiNextTick = true; return 1; })
+                    .redirect(phantomRoot));
 
             dispatcher.register(ClientCommands.literal("phaselog")
                     .executes(ctx -> {
@@ -525,8 +529,10 @@ public class PhantomAddons implements ClientModInitializer {
                 openGuiKeyPrevDown = false;
             }
 
+            com.phantomaddons.utils.PingSource.tick(client);
+
             if (KuudraPhaseTracker.isSupplyCollectionPhase()) {
-                PearlTitleListener.tick();   // notices an interrupted pickup, which several features rely on
+                PearlTitleListener.tick();
             }
 
             AutoGFS.flushCommands(client);

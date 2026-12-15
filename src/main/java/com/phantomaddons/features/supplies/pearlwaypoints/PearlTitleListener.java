@@ -42,6 +42,7 @@ public final class PearlTitleListener {
             tracking = true;
             lastPercent = percent;
             PearlWaypointManager.onPickupStart(percent);
+            PearlWaypointManager.onPickupProgress(percent);
             com.phantomaddons.DataFeatures.onSupplyPickupStart(percent);
             SmoothCratePickup.onPercentUpdate(percent, segments);
             return;
@@ -57,6 +58,7 @@ public final class PearlTitleListener {
         }
 
         lastPercent = percent;
+        PearlWaypointManager.onPickupProgress(percent);
         com.phantomaddons.DataFeatures.onSupplyPickupPercent(percent);
         SmoothCratePickup.onPercentUpdate(percent, segments);
 

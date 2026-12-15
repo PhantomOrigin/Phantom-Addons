@@ -515,7 +515,7 @@ public final class RendPullAttribution {
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     private static int currentPing(Minecraft mc) {
-        return PhantomConfig.getLowPing();
+        return com.phantomaddons.utils.PingSource.get();
     }
 
     private static boolean isReaper(Player p) {

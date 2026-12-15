@@ -26,11 +26,11 @@ public final class Phase2BuildTracker {
 
     public static int pingTicks() {
         if (!PhantomConfig.isEatenTimerSubtractPingEnabled()) return 0;
-        return Math.max(0, PhantomConfig.getLowPing() / 50 - 1);
+        return Math.max(0, PingSource.get() / 50 - 1);
     }
 
     public static int fullPingTicks() {
-        return Math.max(0, PhantomConfig.getLowPing() / 50);
+        return Math.max(0, PingSource.get() / 50);
     }
 
     public static boolean pickobulusTimeAllowed() {

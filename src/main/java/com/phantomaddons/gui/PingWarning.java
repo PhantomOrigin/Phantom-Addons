@@ -8,13 +8,13 @@ import java.util.function.BooleanSupplier;
 public final class PingWarning {
 
     public static final String FEATURE_TEXT =
-            "Set \"Ping (ms) - Lowest normal ping\" in the About tab. While it is 0 this feature may not work as intended.";
+            "Set \"Ping (ms) - Lowest normal ping\" in the About tab, or change Ping Mode. While there is no ping set this feature may not work as intended.";
     public static final String SETTING_TEXT =
             "Set this to your lowest normal ping. Features you have turned on use it and may not work as intended while it is 0.";
 
     private PingWarning() {}
 
-    public static boolean unset() { return PhantomConfig.getLowPing() <= 0; }
+    public static boolean unset() { return com.phantomaddons.utils.PingSource.unavailable(); }
 
     public static boolean eatenTimerUsesPing() {
         return PhantomConfig.isEatenTimerEnabled() && PhantomConfig.isEatenTimerSubtractPingEnabled();

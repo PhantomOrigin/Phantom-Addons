@@ -108,7 +108,7 @@ public final class PearlRefill {
         int count = getPearlCount(mc);
         if (count <= 0) return;
 
-        int urgentThreshold = THRESHOLD_URGENT + (PhantomConfig.getLowPing() / 100);
+        int urgentThreshold = THRESHOLD_URGENT + (com.phantomaddons.utils.PingSource.get() / 100);
         boolean urgent = count < urgentThreshold;
         boolean normal = count < THRESHOLD_NORMAL
                 && (now - lastAttemptMs) > NORMAL_SUPPRESS_MS

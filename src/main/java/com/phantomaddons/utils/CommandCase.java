@@ -85,7 +85,7 @@ public final class CommandCase {
             node = next;
         }
         Set<String> names = new HashSet<>();
-        for (CommandNode<?> child : node.getChildren()) if (child instanceof LiteralCommandNode) names.add(child.getName());
+        for (CommandNode<?> child : children(node)) if (child instanceof LiteralCommandNode) names.add(child.getName());
         return names;
     }
 
@@ -130,10 +130,15 @@ public final class CommandCase {
         }
     }
 
+    private static java.util.Collection<? extends CommandNode<?>> children(CommandNode<?> node) {
+        return node.getRedirect() != null ? node.getRedirect().getChildren() : node.getChildren();
+    }
+
     private static CommandNode<?> literal(CommandNode<?> parent, String name) {
-        CommandNode<?> exact = parent.getChild(name);
+        CommandNode<?> target = parent.getRedirect() != null ? parent.getRedirect() : parent;
+        CommandNode<?> exact = target.getChild(name);
         if (exact instanceof LiteralCommandNode) return exact;
-        for (CommandNode<?> child : parent.getChildren()) {
+        for (CommandNode<?> child : target.getChildren()) {
             if (child instanceof LiteralCommandNode && child.getName().equalsIgnoreCase(name)) return child;
         }
         return null;

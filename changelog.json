@@ -26,7 +26,10 @@
           "Fixed newer accessory lines, such as Fish Affinity, Haste and Wolf, not being grouped together in Missing Accessories in the profile viewer",
           "The profile viewer now loads faster and runs more smoothly",
           "The HUD Editor now only shows the elements of features that are turned on",
-          "Fixed the Pearl Waypoints pickup check not running while Pearl Waypoints was turned off"
+          "Fixed the Pearl Waypoints pickup check not running while Pearl Waypoints was turned off",
+          "Improved UI scaling features",
+          "Improved UI Animations",
+          "Added alternative ping modes"
         ]
       }
     ]

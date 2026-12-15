@@ -99,7 +99,7 @@ public final class RendDamage {
 
         long now = System.currentTimeMillis();
         long damage = (long) diff * HP_MULTIPLIER;
-        long pingAdjustMs = PhantomConfig.getLowPing();
+        long pingAdjustMs = com.phantomaddons.utils.PingSource.get();
         long elapsed = phaseStartMs >= 0 ? Math.max(0L, now - phaseStartMs - pingAdjustMs) : 0;
 
         PhantomAddons.LOGGER.info("[RendPull] Kuudra defeated — synthesizing final diff from lastHp={} (chat: \"{}\")", diff, msg);
@@ -128,7 +128,7 @@ public final class RendDamage {
         if (diff < MIN_PULL_DIFF) return null;
 
         long damage = (long) diff * HP_MULTIPLIER;
-        long pingAdjustMs = PhantomConfig.getLowPing();
+        long pingAdjustMs = com.phantomaddons.utils.PingSource.get();
         long elapsed = phaseStartMs >= 0
                 ? Math.max(0L, now - phaseStartMs - pingAdjustMs)
                 : 0;

@@ -17,6 +17,7 @@
     "AbstractRecipeBookScreenMixin",
     "LivingEntitySwingMixin",
     "ServerTickMixin",
+    "PongMixin",
     "ItemRendererScaleMixin",
     "PlayerInventoryAccessor",
     "ItemDisplayAccessor",

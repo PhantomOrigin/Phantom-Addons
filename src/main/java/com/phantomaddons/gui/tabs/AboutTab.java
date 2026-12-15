@@ -43,9 +43,22 @@ public final class AboutTab {
                 .withLabelColor(0xFFFFFFFF)
                 .withTooltip("The key that opens this menu."));
 
+        m.add(new Cycle("Ping Mode",
+                () -> switch (PhantomConfig.getPingMode()) {
+                    case SET -> "Set Lowest";
+                    case PREDICT -> "Predict Lowest";
+                    case CURRENT -> "Current Ping";
+                },
+                () -> PhantomConfig.setPingMode(switch (PhantomConfig.getPingMode()) {
+                    case SET -> PhantomConfig.PingMode.PREDICT;
+                    case PREDICT -> PhantomConfig.PingMode.CURRENT;
+                    case CURRENT -> PhantomConfig.PingMode.SET;
+                }))
+                .withTooltip("Set Lowest: you type in your lowest ping. Predict Lowest: guesses your lowest ping from how your ping has varied this session. Current Ping: uses your ping right now, which can swing a lot on some servers."));
         m.add(new IntInput("Ping (ms) - Lowest normal ping",
                 PhantomConfig::getLowPing, PhantomConfig::setLowPing)
                 .withTooltip("Set this to the lowest ping you normally get.")
+                .withVisible(() -> PhantomConfig.getPingMode() == PhantomConfig.PingMode.SET)
                 .withWarning(PingWarning::active, PingWarning.SETTING_TEXT));
 
         m.heading("Appearance");

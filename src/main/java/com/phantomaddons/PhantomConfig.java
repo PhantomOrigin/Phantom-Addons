@@ -27,6 +27,7 @@ public class PhantomConfig {
     public enum WaypointType   { CIRCLE, SQUARE }
     public enum SecondSupplyPreference { DOUBLE_PEARL, ETHERWARP }
     public enum KuudraTalisman { NONE, KIDNEY, LUNG, HEART }
+    public enum PingMode { SET, PREDICT, CURRENT }
     public enum UiTheme        { DARK, LIGHT }
 
     public enum KuudraPetRarity {
@@ -362,6 +363,7 @@ public class PhantomConfig {
     public static float          getPearlCircleSize()      { return cfg.pearlCircleSize; }
     public static KuudraTalisman getKuudraTalisman()       { return kuudraTalisman; }
     public static int            getLowPing()              { return cfg.lowPing; }
+    public static PingMode       getPingMode()             { return safeEnum(PingMode.class, cfg.pingMode, PingMode.SET); }
     public static float          getWaypointFillAlpha()    { return cfg.waypointFillAlpha; }
     public static float          getBeaconAlpha()          { return cfg.beaconAlpha; }
     public static int            getWpColNormal()          { return cfg.wpColNormal; }
@@ -669,6 +671,7 @@ public class PhantomConfig {
     public static void setPearlCircleSize(float v)           { cfg.pearlCircleSize = v;          save(); }
     public static void setKuudraTalisman(KuudraTalisman t)   { kuudraTalisman = t;           save(); }
     public static void setLowPing(int v)                     { cfg.lowPing = Math.max(0, v);     save(); }
+    public static void setPingMode(PingMode m)               { cfg.pingMode = m.name();          save(); }
     public static void setWaypointFillAlpha(float v)         { cfg.waypointFillAlpha = v;        save(); }
     public static void setBeaconAlpha(float v)               { cfg.beaconAlpha = v;              save(); }
     public static void setWpColNormal(int v)                 { cfg.wpColNormal = v & 0xFFFFFF;      save(); }
@@ -1411,6 +1414,7 @@ public class PhantomConfig {
         float   pearlCircleSize       = 0.5f;
         String  kuudraTalisman        = "HEART";
         int     lowPing               = 0;
+        String  pingMode              = "SET";
         float   waypointFillAlpha     = 0.25f;
         float   beaconAlpha           = 0.63f;
         int     wpColNormal           = 0xFFFFFF;

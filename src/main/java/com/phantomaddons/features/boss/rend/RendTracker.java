@@ -121,7 +121,7 @@ public final class RendTracker {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || killPhaseStartMs < 0 || backboneHitMs < 0) return;
 
-        long pingAdjustMs = PhantomConfig.getLowPing();
+        long pingAdjustMs = com.phantomaddons.utils.PingSource.get();
         double backboneTime = Math.max(0L, backboneHitMs - killPhaseStartMs - pingAdjustMs) / 1000.0;
         double pullTime     = Math.max(0L, pullMs         - killPhaseStartMs - pingAdjustMs) / 1000.0;
 

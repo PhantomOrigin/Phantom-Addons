@@ -29,6 +29,10 @@ public final class PearlWaypointManager {
     private static volatile long                     pickupStartMs  = -1L;
     private static          Vec3                     lastPearlSpawn = null;
 
+    private static final long                        PICKUP_STEP_MS = 250L;
+    private static volatile long                     pickupBaseMs   = -1L;
+    private static volatile long                     pickupBaseAtMs = -1L;
+
     private static final Map<PickupLocation, Vec3> doublePearlLandings = new EnumMap<>(PickupLocation.class);
 
     private PearlWaypointManager() {}
@@ -41,10 +45,28 @@ public final class PearlWaypointManager {
         return trackingPickup && start >= 0L ? System.currentTimeMillis() - start : -1L;
     }
 
+    public static void onPickupProgress(int percent) {
+        long duration = PhantomConfig.getPickupDurationMs();
+        double raw    = Math.max(0, Math.min(100, percent)) / 100.0 * duration;
+        pickupBaseMs   = duration % PICKUP_STEP_MS == 0
+                ? Math.round(raw / PICKUP_STEP_MS) * PICKUP_STEP_MS
+                : Math.round(raw);
+        pickupBaseAtMs = System.currentTimeMillis();
+    }
+
+    private static long serverElapsedMs(long now) {
+        long base = pickupBaseMs;
+        long at   = pickupBaseAtMs;
+        if (base < 0L || at < 0L) return now - pickupStartMs;
+        return base + Math.max(0L, Math.min(PICKUP_STEP_MS, now - at));
+    }
+
     public static void onPickupStart(int percent) {
         if (!trackingPickup) {
             trackingPickup = true;
             pickupStartMs  = System.currentTimeMillis();
+            pickupBaseMs   = -1L;
+            pickupBaseAtMs = -1L;
             WaypointLines.resetPearlThrowCount();
             PhantomAddons.LOGGER.info("[PearlWaypoint] Pickup started ({}%)", percent);
         }
@@ -53,6 +75,8 @@ public final class PearlWaypointManager {
     public static void onPickupEnd() {
         trackingPickup = false;
         pickupStartMs  = -1L;
+        pickupBaseMs   = -1L;
+        pickupBaseAtMs = -1L;
         PhantomAddons.LOGGER.info("[PearlWaypoint] Pickup ended");
     }
 
@@ -60,6 +84,8 @@ public final class PearlWaypointManager {
         snapshot       = Collections.emptyList();
         trackingPickup = false;
         pickupStartMs  = -1L;
+        pickupBaseMs   = -1L;
+        pickupBaseAtMs = -1L;
         lastPearlSpawn = null;
         NoPre.reset();
         SupplyTracker.reset();
@@ -304,9 +330,9 @@ public final class PearlWaypointManager {
     private static long computeThrowIn(long flightMs) {
         if (flightMs < 0L) return Long.MAX_VALUE;
         long pickupDuration = PhantomConfig.getPickupDurationMs();
-        long ping           = PhantomConfig.getLowPing();
+        long ping           = com.phantomaddons.utils.PingSource.get();
         if (trackingPickup && pickupStartMs >= 0L) {
-            return pickupStartMs + pickupDuration - System.currentTimeMillis() - flightMs - ping;
+            return pickupDuration - serverElapsedMs(System.currentTimeMillis()) - flightMs - ping;
         }
         return Math.min(pickupDuration - flightMs - ping, Long.MAX_VALUE - 1);
     }
