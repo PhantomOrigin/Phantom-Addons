@@ -272,6 +272,30 @@ final class PvMuseumPage {
         return out;
     }
 
+    private static final Set<JsonObject> PREFETCHED =
+            java.util.Collections.newSetFromMap(new com.google.common.collect.MapMaker().weakKeys().makeMap());
+
+    static void prefetch(PvScreen s, JsonObject museum) {
+        if (PREFETCHED.contains(museum)) return;
+        JsonObject consts = PvConstants.museum();
+        Map<String, List<ItemStack>> decoded = decoded(museum);
+        if (consts == null || decoded == null) return;
+        PREFETCHED.add(museum);
+        List<java.util.function.Supplier<ItemStack>> todo = new ArrayList<>();
+        for (List<ItemStack> stacks : decoded.values()) for (ItemStack st : stacks) todo.add(() -> st);
+        JsonObject lists = PvJson.obj(consts, "items");
+        JsonObject armorToId = PvJson.obj(consts, "armor_to_id");
+        if (lists != null) for (var e : lists.entrySet()) {
+            if (!e.getValue().isJsonArray()) continue;
+            for (JsonElement el : e.getValue().getAsJsonArray()) {
+                String id = el.getAsString();
+                String pieceId = armorToId != null && armorToId.has(id) ? armorToId.get(id).getAsString() : id; // as the grid shows it
+                todo.add(() -> s.repoIcon(pieceId, Items.BARRIER)); // resolved a few at a time on the render thread
+            }
+        }
+        PvHeads.prefetch(todo);
+    }
+
     private static Map<String, List<ItemStack>> decoded(JsonObject museum) {
         var f = DECODED.computeIfAbsent(museum, m -> java.util.concurrent.CompletableFuture.supplyAsync(() -> {
             Map<String, List<ItemStack>> out = new HashMap<>();

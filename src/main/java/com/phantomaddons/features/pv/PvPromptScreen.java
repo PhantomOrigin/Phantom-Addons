@@ -12,6 +12,7 @@ import net.minecraft.network.chat.Component;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.phantomaddons.gui.GuiDraw.hairline;
 import static com.phantomaddons.gui.GuiDraw.roundedFill;
 import static com.phantomaddons.gui.Theme.*;
 
@@ -97,7 +98,7 @@ final class PvPromptScreen extends Screen {
         roundedFill(ctx, bx - 1, by - 1, bx + bw + 1, by + bh + 1, C_BORDER, RADIUS + 1);
         roundedFill(ctx, bx, by, bx + bw, by + bh, withAlpha(C_BG, 250), RADIUS);
         roundedFill(ctx, bx, by, bx + bw, by + headH, C_HEADER, RADIUS, true, true, false, false);
-        ctx.fill(bx, by + headH - 1, bx + bw, by + headH, C_ACCENT);
+        hairline(ctx, bx, by + headH - 1, bx + bw, by + headH, C_ACCENT);
         ctx.text(font, "New Profile Viewer", bx + PAD, by + (headH - font.lineHeight) / 2, C_ACCENT, darkMode);
 
         int yy = by + headH + PAD;

@@ -2,6 +2,7 @@ package com.phantomaddons.features.pv;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import com.phantomaddons.PhantomConfig;
+import com.phantomaddons.gui.GuiFade;
 import com.phantomaddons.gui.Theme;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -10,6 +11,7 @@ import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
+import net.minecraft.util.Util;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
@@ -24,6 +26,7 @@ import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
+import static com.phantomaddons.gui.GuiDraw.hairline;
 import static com.phantomaddons.gui.GuiDraw.roundedFill;
 import static com.phantomaddons.gui.GuiDraw.roundedFillRadial;
 import static com.phantomaddons.gui.GuiDraw.slotBox;
@@ -110,6 +113,8 @@ public final class PvScreen extends Screen {
     private boolean closing;
     private long closeStart;
     private long lastFrame;
+    private long animClock = 1; // never 0: some "shown at" times use 0 for "not yet"
+    private static final long MAX_STEP_MS = 50;
     private float partialTick;
 
     private float gs;
@@ -308,7 +313,7 @@ public final class PvScreen extends Screen {
     @Override
     protected void init() {
         Theme.apply(PhantomConfig.getEffectivePvTheme());
-        if (openStart < 0) openStart = System.currentTimeMillis();
+        if (openStart < 0) openStart = animClock;
     }
 
     @Override
@@ -322,8 +327,10 @@ public final class PvScreen extends Screen {
     @Override
     public void onClose() {
         if (closing) { super.onClose(); return; }
+        long now = animClock;
+        float opened = openStart < 0 ? 1f : Math.min(1f, (now - openStart) / (float) OPEN_MS);
         closing = true;
-        closeStart = System.currentTimeMillis();
+        closeStart = now - Math.round((1f - opened) * CLOSE_MS);
     }
 
     @Override
@@ -360,7 +367,6 @@ public final class PvScreen extends Screen {
         float size = PhantomConfig.getPvGuiScale();
         int[] room = CONTENT_ROOM[PhantomConfig.getPvContent().ordinal()];
         int wantW = Math.round(BASE_W * size), wantH = Math.round(BASE_H * size);
-        // The window the screen can show, and the zoom that puts the content''s room onto it.
         float zoom0 = Math.min(wantW / (float) room[0], wantH / (float) room[1]);
         int physW = Math.min(wantW, width - 16);
         int physH = Math.min(wantH, Math.round(height - (DROP_H + 6) * zoom0 - 24));
@@ -386,7 +392,7 @@ public final class PvScreen extends Screen {
     public void extractBackground(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
         if (openStart < 0) return;
         int base = PhantomConfig.isUiTransparencyEnabled() ? 0x7A : 0xBB;
-        int a = (int) (base * openProgress(System.currentTimeMillis()));
+        int a = (int) (base * openProgress(animClock));
         ctx.fill(0, 0, width, height, (a << 24) | 0x06080C);
     }
 
@@ -397,9 +403,13 @@ public final class PvScreen extends Screen {
             textInputOn = wantText;
             com.phantomaddons.utils.TextInputCompat.set(this, wantText);
         }
-        long now = System.currentTimeMillis();
-        float dt = lastFrame == 0 ? 0f : Math.min(0.1f, (now - lastFrame) / 1000f);
-        lastFrame = now;
+        GuiFade.reset();
+        long real = Util.getMillis();
+        long step = lastFrame == 0 ? 0 : Math.min(MAX_STEP_MS, Math.max(0, real - lastFrame));
+        lastFrame = real;
+        animClock += step;
+        long now = animClock;
+        float dt = step / 1000f;
         partialTick = Mth.clamp(delta, 0f, 1f);
         layout();
         final int tipX = mx, tipY = my;
@@ -428,7 +438,7 @@ public final class PvScreen extends Screen {
 
         int px = px(), py = py();
         float prog = openProgress(now);
-        float scale = 0.85f + 0.15f * prog;
+        float scale = 0.92f + 0.08f * prog;
         var pose = ctx.pose();
         pose.pushMatrix();
         pose.scale(uiScale, uiScale);
@@ -436,6 +446,9 @@ public final class PvScreen extends Screen {
         pose.translate(px + panelW / 2f, py + panelH / 2f);
         pose.scale(scale, scale);
         pose.translate(-(px + panelW / 2f), -(py + panelH / 2f));
+        float prevFade = GuiFade.push(prog);
+        boolean prevSmooth = com.phantomaddons.gui.GuiSmooth.begin();
+        try {
 
         boolean transparent = PhantomConfig.isUiTransparencyEnabled();
         int outline = transparent ? withAlpha(C_BORDER, 130) : C_BORDER;
@@ -460,14 +473,18 @@ public final class PvScreen extends Screen {
             renderDropdown(ctx, px, py, mx, my);
             renderOverlay(ctx, px, py, mx, my);
         }
+        } finally {
+            GuiFade.pop(prevFade);
+            com.phantomaddons.gui.GuiSmooth.end(prevSmooth);
+        }
 
         pose.popMatrix();
         pose.popMatrix();
 
         submitTooltip(ctx, tipX, tipY);
+        PvHeads.pump();
     }
 
-    /** Puts the shown profile's equipped armor on the player model, when either has changed. */
     private void dressModel(PvProfileView v) {
         if (model == null || v == null || (v == modelView && v.armor == modelArmor)) return;
         modelView = v;
@@ -476,7 +493,6 @@ public final class PvScreen extends Screen {
         model.setArmor(lobby != null && v.profile.selected() ? lobby : v.armor);
     }
 
-    /** The hovered item's or entry's tooltip, drawn after everything else. */
     private void submitTooltip(GuiGraphicsExtractor ctx, int tipX, int tipY) {
         List<Component> lines;
         if (hoverStack != null) {
@@ -488,7 +504,6 @@ public final class PvScreen extends Screen {
             return;
         }
 
-        // A tooltip taller than the screen can be scrolled with the mouse wheel; a new one starts at the top.
         String key = lines.isEmpty() ? "" : lines.get(0).getString();
         if (!key.equals(tooltipKey)) {
             tooltipKey = key;
@@ -499,12 +514,10 @@ public final class PvScreen extends Screen {
         ctx.setTooltipForNextFrame(font, drawn, Optional.empty(), tooltipPositioner, tipX, tipY, false, null);
     }
 
-    /** Where the hovered tooltip sits, scroll position and how far it can scroll. */
     private float tooltipScroll;
     private int tooltipMaxScroll;
     private String tooltipKey = "";
 
-    /** Like the normal positioning, except a tooltip too tall for the screen is moved up and down by the scroll. */
     private final net.minecraft.client.gui.screens.inventory.tooltip.ClientTooltipPositioner tooltipPositioner =
             (screenW, screenH, mouseX, mouseY, w, h) -> {
                 int x = mouseX + 12, y = mouseY - 12;
@@ -520,10 +533,6 @@ public final class PvScreen extends Screen {
                 return new org.joml.Vector2i(x, 4 - Math.round(tooltipScroll));
             };
 
-    /**
-     * The lines of an item's tooltip, without trailing blank lines and without any extra tooltip image. Other mods
-     * add lines and images to every item tooltip, which can leave a large empty gap under the text here.
-     */
     private List<Component> itemTooltip(ItemStack stack) {
         List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, stack));
         while (lines.size() > 1 && lines.get(lines.size() - 1).getString().replaceAll("§.", "").isBlank()) {
@@ -539,7 +548,7 @@ public final class PvScreen extends Screen {
 
     private void renderParty(GuiGraphicsExtractor ctx, int px, int py, int mx, int my, long now) {
         roundedFill(ctx, px, py, px + panelW, py + tabH, C_HEADER, RADIUS, true, true, false, false);
-        ctx.fill(px, py + tabH - 1, px + panelW, py + tabH, C_ACCENT);
+        hairline(ctx, px, py + tabH - 1, px + panelW, py + tabH, C_ACCENT);
         String title = "Party Finder §7— Kuudra Profiles";
         drawLegacy(ctx, title, px + 10, py + (tabH - font.lineHeight) / 2, C_ACCENT);
         String hint = "Click a name for the full profile";
@@ -701,7 +710,7 @@ public final class PvScreen extends Screen {
 
     private void renderTabBarChrome(GuiGraphicsExtractor ctx, int px, int py) {
         roundedFill(ctx, px, py, px + panelW, py + tabH, C_HEADER, RADIUS, true, true, false, false);
-        ctx.fill(px, py + tabH - 1, px + panelW, py + tabH, C_ACCENT);
+        hairline(ctx, px, py + tabH - 1, px + panelW, py + tabH, C_ACCENT);
     }
 
     private void renderTabBar(GuiGraphicsExtractor ctx, int px, int py, int mx, int my) {
@@ -823,7 +832,7 @@ public final class PvScreen extends Screen {
     private void renderSidebar(GuiGraphicsExtractor ctx, int x, int y, int w, int mx, int my) {
         int bottom = py() + panelH;
         roundedFill(ctx, x, y, x + w, bottom, C_SIDEBAR, RADIUS, false, false, true, false);
-        ctx.fill(x + w - 1, y, x + w, bottom, C_BORDER);
+        hairline(ctx, x + w - 1, y, x + w, bottom, C_BORDER);
 
         String[] subs = SUBTABS[page].length > 0 ? SUBTABS[page] : SUBTABS[1];
         List<Integer> shown = new ArrayList<>();
@@ -882,7 +891,7 @@ public final class PvScreen extends Screen {
         if (newPage != page) sidebarScroll = 0;
         transDir = newKey > oldKey ? 1 : -1;
         outKey = oldKey;
-        transStart = System.currentTimeMillis();
+        transStart = animClock;
         page = newPage;
         subOf[newPage] = newSub;
         rememberPage();
@@ -916,10 +925,10 @@ public final class PvScreen extends Screen {
         long t = now - transStart;
         if (outKey >= 0 && t < OUT_MS) {
             float e = ease(t / (float) OUT_MS);
-            renderKey(ctx, outKey, x, y, w, h, Math.round(-transDir * e * SLIDE_DIST), e, -10000, -10000);
+            renderKey(ctx, outKey, x, y, pageW(outKey), h, -transDir * e * SLIDE_DIST, e, -10000, -10000);
         } else if (outKey >= 0 && t < OUT_MS + IN_MS) {
             float e = ease((t - OUT_MS) / (float) IN_MS);
-            renderKey(ctx, key(), x, y, w, h, Math.round(transDir * (1f - e) * SLIDE_DIST), 1f - e, -10000, -10000);
+            renderKey(ctx, key(), x, y, pageW(key()), h, transDir * (1f - e) * SLIDE_DIST, 1f - e, -10000, -10000);
         } else {
             outKey = -1;
             boolean blocked = overlay >= 0 || (dropListRect != null && dropAnim > 0f
@@ -929,20 +938,25 @@ public final class PvScreen extends Screen {
             float in = key() == 0 || !data.uuid.equals(revealedFor) ? 1f
                     : ease((now - revealStart) / (float) REVEAL_MS);
             interactive = true;
-            renderKey(ctx, key(), x, y, w, h, Math.round((1f - in) * SLIDE_DIST), 1f - in,
+            renderKey(ctx, key(), x, y, pageW(key()), h, (1f - in) * SLIDE_DIST, 1f - in,
                     blocked ? -10000 : mx, blocked ? -10000 : my);
             interactive = false;
         }
     }
 
+    private int pageW(int key) {
+        return panelW - (SUBTABS[key / 100].length > 0 ? sidebarW : 0);
+    }
+
     private void renderKey(GuiGraphicsExtractor ctx, int key, int x, int y, int w, int h,
-                           int dx, float fade, int mx, int my) {
+                           float dx, float fade, int mx, int my) {
         PvProfileView v = currentView();
         clipX0 = x; clipY0 = y; clipX1 = x + w; clipY1 = y + h;
         ctx.enableScissor(x, y, x + w, y + h);
         var pose = ctx.pose();
         pose.pushMatrix();
-        pose.translate(dx, 0);
+        pose.translate(dx, 0f);
+        float prevFade = GuiFade.push(1f - fade);
 
         int scroll = Mth.clamp(scrolls.getOrDefault(key, 0), 0, maxScrolls.getOrDefault(key, Integer.MAX_VALUE));
         int contentH = 0;
@@ -962,24 +976,75 @@ public final class PvScreen extends Screen {
                 k = 1f;
             }
         }
-        boolean entered = false;
+        PageArea area = new PageArea(x, y, w, h, mx, my, scroll, scaledPage, k, ox, oy, vx, vy, vw, vh, vmx, vmy);
         FitState fit = FIT_PAGES.contains(key / 100) ? fitState(key, vw, vh) : null;
         float savedEs = es;
-        if (fit != null) es = savedEs * fit.scale;
         if (brokenTabs.contains(key)) {
             text(ctx, "§cThis tab hit an error reading this profile (see the log).", x + 10, y + 10, C_TEXT, es);
         } else if (!stageReady(key, v)) {
-            String msg = "Loading items" + ".".repeat((int) (System.currentTimeMillis() / 300 % 4));
+            String msg = "Loading items" + ".".repeat((int) (Util.getMillis() / 300 % 4));
             ctx.text(font, msg, x + (w - font.width("Loading items...")) / 2, y + h / 2 - font.lineHeight / 2, C_TEXT_DIM, darkMode);
-        } else try {
+        } else {
+            if (fit != null && !fit.settled) settleFit(ctx, v, key, area, fit, savedEs);
+            if (fit != null) es = savedEs * fit.scale;
+            contentH = drawPage(ctx, v, key, area);
+        }
+        if (fit != null) {
+            es = savedEs;
+            if (fit.update(contentH, vh - 16)) fit.settled = false; // it grew (late data): measure again next frame
+        }
+        int max = Math.max(0, contentH - (vh - 16));
+        maxScrolls.put(key, max);
+        scrolls.put(key, Mth.clamp(scroll, 0, max));
+
+        GuiFade.pop(prevFade);
+        pose.popMatrix();
+        ctx.disableScissor();
+    }
+
+    private record PageArea(int x, int y, int w, int h, int mx, int my, int scroll,
+                            boolean scaled, float k, float ox, float oy,
+                            int vx, int vy, int vw, int vh, int vmx, int vmy) {}
+
+    private void settleFit(GuiGraphicsExtractor ctx, PvProfileView v, int key, PageArea area, FitState fit, float savedEs) {
+        int hitMark = hits.size();
+        ItemStack hs = hoverStack;
+        List<Component> hl = hoverLines;
+        int[] mr = modelRect;
+        float prev = GuiFade.push(0f);
+        try {
+            for (int i = 0; i < 8 && !brokenTabs.contains(key); i++) {
+                es = savedEs * fit.scale;
+                if (!fit.update(drawPage(ctx, v, key, area), area.vh() - 16)) break;
+            }
+        } finally {
+            GuiFade.pop(prev);
+            es = savedEs;
+        }
+        fit.settled = true;
+        while (hits.size() > hitMark) hits.remove(hits.size() - 1);
+        hoverStack = hs;
+        hoverLines = hl;
+        modelRect = mr;
+    }
+
+    private int drawPage(GuiGraphicsExtractor ctx, PvProfileView v, int key, PageArea a) {
+        var pose = ctx.pose();
+        int x = a.x(), y = a.y(), w = a.w(), h = a.h(), mx = a.mx(), my = a.my(), scroll = a.scroll();
+        int vx = a.vx(), vy = a.vy(), vw = a.vw(), vh = a.vh(), vmx = a.vmx(), vmy = a.vmy();
+        boolean entered = false;
+        int contentH = 0;
+        boolean prevStagger = staggerHeads;
+        staggerHeads = key / 100 == PAGE_MUSEUM || key == 100 + GEAR_ACCESSORIES || key == 100 + GEAR_PETS;
+        try {
         int sc0 = clipX0, sc1 = clipY0, sc2 = clipX1, sc3 = clipY1;
-        if (scaledPage) {
+        if (a.scaled()) {
             entered = true;
             pose.pushMatrix();
-            pose.translate(ox, oy);
-            pose.scale(k, k);
+            pose.translate(a.ox(), a.oy());
+            pose.scale(a.k(), a.k());
             clipX0 = 0; clipY0 = 0; clipX1 = vw; clipY1 = vh;
-            hitK = k; hitOx = ox; hitOy = oy;
+            hitK = a.k(); hitOx = a.ox(); hitOy = a.oy();
         }
         contentH = switch (key) {
             case 0 -> renderMain(ctx, v, x, y, w, h, mx, my, scroll);
@@ -1027,22 +1092,10 @@ public final class PvScreen extends Screen {
             }
             brokenTabs.add(key);
             com.phantomaddons.PhantomAddons.LOGGER.error("[PV] tab {} failed to render", key, e);
+        } finally {
+            staggerHeads = prevStagger;
         }
-        if (fit != null) {
-            es = savedEs;
-            if (fit.update(contentH, vh - 16) && !card) fade = 1f;
-        }
-        int max = Math.max(0, contentH - (vh - 16));
-        maxScrolls.put(key, max);
-        scrolls.put(key, Mth.clamp(scroll, 0, max));
-
-        pose.popMatrix();
-        ctx.disableScissor();
-
-        if (fade > 0f) {
-            ctx.nextStratum();
-            ctx.fill(x, y, x + w, y + h, (C_BG & 0xFFFFFF) | ((int) (fade * 235) << 24));
-        }
+        return contentH;
     }
 
     // ── Chat cards ────────────────────────────────────────────────────────────
@@ -1065,7 +1118,7 @@ public final class PvScreen extends Screen {
             if (v == null) {
                 String msg = error != null ? "§cCouldn't load profile: " + error
                         : data != null && currentViewFailed() ? "§cCouldn't read this profile's data."
-                        : "Loading " + requestedName + ".".repeat((int) (System.currentTimeMillis() / 300 % 4));
+                        : "Loading " + requestedName + ".".repeat((int) (Util.getMillis() / 300 % 4));
                 ctx.text(font, msg, 8, h / 2 - font.lineHeight / 2, C_TEXT_DIM, darkMode);
                 return;
             }
@@ -1113,6 +1166,7 @@ public final class PvScreen extends Screen {
     private static final class FitState {
         float scale = 1f;
         int steps;
+        boolean settled;
 
         boolean update(int contentH, int avail) {
             if (contentH > avail + 1 && steps < 8 && scale > 0.5f) {
@@ -1153,7 +1207,7 @@ public final class PvScreen extends Screen {
         boolean focused = searchFocus == key;
         boolean hov = hovered(mx, my, x, y, w, h);
         roundedFill(ctx, x, y, x + w, y + h, overlay(focused ? 0x1C : hov ? 0x14 : 0x0C), h / 2);
-        if (focused) roundedFill(ctx, x + 6, y + h - 1, x + w - 6, y + h, C_ACCENT, 1);
+        if (focused) hairline(ctx, x + 6, y + h - 1, x + w - 6, y + h, C_ACCENT);
         String text = search(key);
         int tx = x + 8, ty = y + (h - font.lineHeight) / 2 + 1;
         if (text.isEmpty() && !focused) {
@@ -1162,8 +1216,8 @@ public final class PvScreen extends Screen {
             String shown = text;
             while (font.width(shown) > w - 20 && shown.length() > 1) shown = shown.substring(1);
             ctx.text(font, shown, tx, ty, C_TEXT, darkMode);
-            if (focused && (System.currentTimeMillis() / 500) % 2 == 0)
-                ctx.fill(tx + font.width(shown) + 1, ty - 1, tx + font.width(shown) + 2, ty + font.lineHeight, C_TEXT);
+            if (focused && (Util.getMillis() / 500) % 2 == 0)
+                hairline(ctx, tx + font.width(shown) + 1, ty - 1, tx + font.width(shown) + 2, ty + font.lineHeight, C_TEXT);
         }
         addHit(x, y, x + w, y + h, () -> searchFocus = key);
         return h;
@@ -1180,7 +1234,9 @@ public final class PvScreen extends Screen {
     com.google.gson.JsonObject museum(PvProfileView v) {
         if (data == null) return null;
         CompletableFuture<com.google.gson.JsonObject> f = museums.computeIfAbsent(v.profile.id(), id -> PvFetcher.fetchMuseum(id, data.uuid));
-        return f.isDone() && !f.isCompletedExceptionally() ? f.join() : null;
+        com.google.gson.JsonObject m = f.isDone() && !f.isCompletedExceptionally() ? f.join() : null;
+        if (m != null) PvMuseumPage.prefetch(this, m); // start on its heads before the page is opened
+        return m;
     }
 
     private double museumValue(PvProfileView v) {
@@ -1327,11 +1383,11 @@ public final class PvScreen extends Screen {
 
     private float reveal(int order, long duration) {
         if (card) return 1f;
-        return ease((System.currentTimeMillis() - revealStart - order * REVEAL_STEP_MS) / (float) duration);
+        return ease((animClock - revealStart - order * REVEAL_STEP_MS) / (float) duration);
     }
 
     private float arrived(long shownAt) {
-        return card ? 1f : ease((System.currentTimeMillis() - shownAt) / (float) REVEAL_MS);
+        return card ? 1f : ease((animClock - shownAt) / (float) REVEAL_MS);
     }
 
     private void fadingText(GuiGraphicsExtractor ctx, String s, int x, int y, int color, float scale, float alpha) {
@@ -1363,7 +1419,7 @@ public final class PvScreen extends Screen {
         int worthY = by0 + 5 + lineH(ns) + 2;
         PvNetworth.Result worth = networth(v);
         String worthText = "§7Networth: " + (worth != null ? "§6" + fmt(worth.total()) : PvNetworth.status(v));
-        if (worth != null && worthShownAt == 0) worthShownAt = System.currentTimeMillis(); // it can arrive late
+        if (worth != null && worthShownAt == 0) worthShownAt = animClock; // it can arrive late
         float worthIn = worth != null ? Math.min(nameIn, arrived(worthShownAt)) : nameIn;
         fadingText(ctx, worthText, bx0 + (mw - textW(worthText, ws)) / 2, worthY, C_TEXT, ws, worthIn);
         if (worth != null && hovered(mx, my, bx0, worthY - 2, mw, lineH(ws) + 4)) tooltipLines(PvNetworth.tooltip(worth, museumNote(v)));
@@ -1471,7 +1527,7 @@ public final class PvScreen extends Screen {
         if (!statusText.isEmpty()) {
             yy += 4;
             boolean known = statusFuture != null && statusFuture.isDone();
-            if (known && statusShownAt == 0) statusShownAt = System.currentTimeMillis(); // it can arrive late
+            if (known && statusShownAt == 0) statusShownAt = animClock; // it can arrive late
             float statusIn = Math.min(reveal(14, REVEAL_MS), known ? arrived(statusShownAt) : 1f);
             fadingText(ctx, statusText, rx, yy, C_TEXT, 0.9f * es, statusIn);
             yy += lineH(0.9f * es) + 4;
@@ -2179,7 +2235,7 @@ public final class PvScreen extends Screen {
         petIcons.clear();
         outKey = key();
         transDir = 1;
-        transStart = System.currentTimeMillis();
+        transStart = animClock;
     }
 
     // ── HotM / HotF overlay ───────────────────────────────────────────────────
@@ -2208,7 +2264,7 @@ public final class PvScreen extends Screen {
         roundedFill(ctx, bx, by, bx + bw, by + bh, withAlpha(C_BG, 250), RADIUS);
         int headH = 22;
         roundedFill(ctx, bx, by, bx + bw, by + headH, C_HEADER, RADIUS, true, true, false, false);
-        ctx.fill(bx, by + headH - 1, bx + bw, by + headH, C_ACCENT);
+        hairline(ctx, bx, by + headH - 1, bx + bw, by + headH, C_ACCENT);
         String title = (which == 0 ? "Heart of the Mountain" : "Heart of the Forest")
                 + (overlayTitle.isEmpty() ? "" : " §7— " + overlayTitle);
         ctx.text(font, title, bx + 10, by + (headH - font.lineHeight) / 2, C_ACCENT, darkMode);
@@ -2454,13 +2510,48 @@ public final class PvScreen extends Screen {
         };
     }
 
+    private static final long CARD_PULSE_MS = 1400;
+    private boolean staggerHeads;
+
     void item(GuiGraphicsExtractor ctx, ItemStack stack, int x, int y, int size) {
+        float shown = staggerHeads ? PvHeads.shown(stack, animClock, GuiFade.alpha() >= 0.5f) : 1f;
+        if (shown < 0f) { cardBack(ctx, x, y, size, 1f, 1f); return; }
+        float turn = 1f, lift = 1f;
+        boolean back = false;
+        if (shown < 1f) {
+            double angle = ease(shown) * Math.PI;   // 0: back facing us, pi: front facing us
+            float c = (float) Math.cos(angle);
+            back = c > 0f;
+            turn = Math.abs(c);                      // edge-on halfway through
+            lift = 1f + 0.08f * (float) Math.sin(angle); // a touch taller mid-turn, as if nearer
+        }
+        if (back) { cardBack(ctx, x, y, size, turn, lift); return; }
         var pose = ctx.pose();
         pose.pushMatrix();
         pose.translate(x, y);
+        if (turn < 1f || lift > 1f) flipAbout(pose, size, turn, lift);
         pose.scale(size / 16f, size / 16f);
         ctx.item(stack, 0, 0);
         ctx.itemDecorations(font, stack, 0, 0);
+        pose.popMatrix();
+    }
+
+    private static void flipAbout(org.joml.Matrix3x2fStack pose, int size, float turn, float lift) {
+        pose.translate(size / 2f, size / 2f);
+        pose.scale(Math.max(turn, 0.001f), lift);
+        pose.translate(-size / 2f, -size / 2f);
+    }
+
+    private void cardBack(GuiGraphicsExtractor ctx, int x, int y, int size, float turn, float lift) {
+        float pulse = 0.5f + 0.5f * (float) Math.sin(Util.getMillis() * (2 * Math.PI / CARD_PULSE_MS));
+        var pose = ctx.pose();
+        pose.pushMatrix();
+        pose.translate(x, y);
+        flipAbout(pose, size, turn, lift);
+        int r = Math.max(1, size / 6);
+        roundedFill(ctx, 0, 0, size, size, overlay(0x14 + Math.round(0x10 * pulse)), r);
+        int d = Math.max(2, size / 4), o = (size - d) / 2;
+        roundedFill(ctx, o, o, o + d, o + d, overlay(0x24 + Math.round(0x14 * pulse)), d / 2);
         pose.popMatrix();
     }
 

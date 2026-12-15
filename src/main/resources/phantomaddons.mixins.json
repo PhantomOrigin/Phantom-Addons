@@ -41,7 +41,10 @@
     "PvDimStateMixin",
     "PvDimRendererMixin",
     "PvModelFadeMixin",
-    "PvModelArmsMixin"
+    "PvModelArmsMixin",
+    "GuiFadeMixin",
+    "GuiSmoothMixin",
+    "RenderPipelinesAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

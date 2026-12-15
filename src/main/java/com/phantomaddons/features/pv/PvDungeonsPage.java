@@ -98,7 +98,7 @@ final class PvDungeonsPage {
         setupCards(c, groups, rx, y0 + nameRoom, rw, sectionH - nameRoom);
 
         int iy = y0 + sectionH + gap;
-        GuiDraw.roundedFill(c.g(), x0, iy - gap / 2 - 1, x0 + avail, iy - gap / 2, PvTheme.overlay(0x18), 0);
+        GuiDraw.hairline(c.g(), x0, iy - gap / 2 - 1, x0 + avail, iy - gap / 2, PvTheme.overlay(0x18));
         int immW = 3 * (immSlot + 3);
         int statsW = avail - immW - 12;
         int statW = (statsW - 2 * 10) / 3;

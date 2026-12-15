@@ -294,6 +294,8 @@ public class PhantomConfig {
     public static boolean isDonatorNamesEnabled()   { return cfg.donatorNamesEnabled; }
     public static void setDonatorNamesEnabled(boolean v) { cfg.donatorNamesEnabled = v; save(); }
     public static boolean  isUiTransparencyEnabled() { return cfg.uiTransparencyEnabled; }
+    public static boolean  isUiSmoothScaling()       { return cfg.uiSmoothScaling; }
+    public static void setUiSmoothScaling(boolean v) { cfg.uiSmoothScaling = v; save(); }
     public static boolean isAutoSprintEnabled()       { return cfg.autoSprintEnabled; }
     public static boolean isSlotBindsEnabled()        { return cfg.slotBindsEnabled; }
     public static int     getSlotBindSetKey()          { return cfg.slotBindSetKey; }
@@ -1252,9 +1254,6 @@ public class PhantomConfig {
         if (SOUND_WARDROBE_SWAP.equals(key))
             return new NotificationSound("minecraft:ui.button.click", 1.5f);
         if (SOUND_BACKBONE_DONE.equals(key))
-            // Deliberately a different clip (not just a different pitch of note_block.pling) from
-            // SOUND_BONE_THROW_NOW — both firing close together with the identical sound event
-            // caused Minecraft's sound engine to cut one off / restart it, sounding like stutter.
             return new NotificationSound("minecraft:entity.player.levelup", 1.0f);
         if (SOUND_BONE_THROW_NOW.equals(key))
             return new NotificationSound("minecraft:block.note_block.pling", 2.0f);
@@ -1359,6 +1358,7 @@ public class PhantomConfig {
         boolean uiDarkMode = true;
         String  uiTheme = null;
         boolean uiTransparencyEnabled = true;
+        boolean uiSmoothScaling = true;
         float   uiGuiScale = 1.0f;
         float   uiContentScale = 0f; // 0: not chosen yet
         boolean tentacleReachEnabled = false;

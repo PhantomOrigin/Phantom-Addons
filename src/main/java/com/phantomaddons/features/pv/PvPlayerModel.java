@@ -209,7 +209,7 @@ final class PvPlayerModel {
 
         float spin = 0f, shown = 1f, opacity = 1f, size = 1f, arms = 0f;
         if (animate) {
-            long now = System.currentTimeMillis();
+            long now = net.minecraft.util.Util.getMillis(); // steady frame timer, as the viewer uses
             boolean known = skin != null || lookupDone;
             if (spinStart == 0) {
                 spinStart = now;
@@ -246,7 +246,7 @@ final class PvPlayerModel {
         }
         if (state instanceof PvDimmable animated) {
             animated.phantomaddons$setDim(Math.round(255 * (1f - shown)));
-            animated.phantomaddons$setHidden(Math.round(255 * (1f - opacity)));
+            animated.phantomaddons$setHidden(Math.round(255 * (1f - opacity * com.phantomaddons.gui.GuiFade.alpha())));
             animated.phantomaddons$setArmLift(arms);
         }
         Vector3f translation = new Vector3f(0f, state.boundingBoxHeight / 2f + 0.0625f, 0f);

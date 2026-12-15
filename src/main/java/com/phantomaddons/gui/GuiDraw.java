@@ -55,6 +55,30 @@ public final class GuiDraw {
         return mx >= px && mx <= px + SWITCH_W && my >= py && my <= py + SWITCH_H;
     }
 
+    public static void hairline(GuiGraphicsExtractor ctx, int x0, int y0, int x1, int y1, int color) {
+        var pose = ctx.pose();
+        org.joml.Vector2f a = pose.transformPosition(x0, y0, new org.joml.Vector2f());
+        org.joml.Vector2f b = pose.transformPosition(x1, y1, new org.joml.Vector2f());
+        float ax = Math.min(a.x, b.x), bx = Math.max(a.x, b.x), ay = Math.min(a.y, b.y), by = Math.max(a.y, b.y);
+        int gx0, gy0, gx1, gy1;
+        if (x1 - x0 >= y1 - y0) {
+            gx0 = Math.round(ax);
+            gx1 = Math.round(bx);
+            gy0 = (int) Math.floor((ay + by) / 2f);
+            gy1 = gy0 + 1;
+        } else {                  // vertical
+            gy0 = Math.round(ay);
+            gy1 = Math.round(by);
+            gx0 = (int) Math.floor((ax + bx) / 2f);
+            gx1 = gx0 + 1;
+        }
+        if (gx1 <= gx0 || gy1 <= gy0) return;
+        pose.pushMatrix();
+        pose.identity();
+        ctx.fill(gx0, gy0, gx1, gy1, color);
+        pose.popMatrix();
+    }
+
     // ── Rounded rectangles ───────────────────────────────────────────────────────
 
     private static final Identifier CORNER_TL = Identifier.fromNamespaceAndPath("phantomaddons", "textures/gui/corner_tl.png");

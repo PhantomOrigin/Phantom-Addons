@@ -31,7 +31,8 @@ public class Slider extends Feature {
     }
     int labelColor() { return C_TEXT; }
     int trackColor() { return C_ON; }
-    private static final int TRACK_W_MAX = 78, TRACK_W_MIN = 34, BOX_W = 44, KNOB_R = 5, INNER_R = 3;
+    private static final int TRACK_W_MAX = 78, TRACK_W_MIN = 34, BOX_W = 44, INNER_R = 3;
+    static final int KNOB_R = 5;
     int trackX, trackW = TRACK_W_MAX;
     @Override void render(GuiGraphicsExtractor ctx, PhantomScreen s, int x, int y, int w, int mx, int my) {
         drawLabel(ctx, s, x, y, labelColor());
