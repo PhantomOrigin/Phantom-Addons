@@ -135,6 +135,45 @@ final class PvMissingAccessories {
         return family;
     }
 
+    private static final List<String> LINE_STEPS = List.of("_TALISMAN", "_RING", "_ARTIFACT", "_RELIC", "_HEIRLOOM");
+
+    private static Map<String, List<String>> withNamedLines(Map<String, List<String>> listed, Set<String> ids,
+                                                            Set<String> ignored) {
+        Map<String, List<String>> named = new HashMap<>();
+        for (int step = 0; step < LINE_STEPS.size(); step++) {
+            String ending = LINE_STEPS.get(step);
+            for (String id : ids) {
+                if (!id.endsWith(ending) || ignored.contains(id) || exclusiveGroup(id) != null) continue;
+                named.computeIfAbsent(id.substring(0, id.length() - ending.length()), k -> new ArrayList<>()).add(id);
+            }
+        }
+
+        Map<String, List<String>> out = new HashMap<>(listed);
+        for (List<String> line : named.values()) {
+            if (line.size() < 2) continue;
+            List<String> base = List.of();
+            for (String id : line) {
+                List<String> fam = listed.get(id);
+                if (fam != null && fam.size() > base.size()) base = fam;
+            }
+            if (base.containsAll(line)) continue;
+            List<String> merged = new ArrayList<>(base);
+            for (String id : line) {
+                if (merged.contains(id)) continue;
+                int at = 0;
+                while (at < merged.size() && stepOf(merged.get(at)) < stepOf(id)) at++;
+                merged.add(at, id);
+            }
+            for (String id : merged) out.put(id, merged);
+        }
+        return out;
+    }
+
+    private static int stepOf(String id) {
+        for (int i = 0; i < LINE_STEPS.size(); i++) if (id.endsWith(LINE_STEPS.get(i))) return i;
+        return -1;
+    }
+
     private static Result compute(PvProfileView v, boolean pricesLoaded) {
         JsonObject list = PvConstants.accessories();
         JsonObject misc = PvConstants.misc();
@@ -147,8 +186,8 @@ final class PvMissingAccessories {
         JsonElement ig = misc.get("ignored_talisman");
         if (ig != null && ig.isJsonArray()) for (JsonElement e : ig.getAsJsonArray()) ignored.add(e.getAsString());
 
-        Map<String, List<String>> family = families(misc);
         ignored.addAll(UNRELEASED);
+        Map<String, List<String>> family = withNamedLines(families(misc), all.keySet(), ignored);
 
         Set<String> owned = new HashSet<>();
         Map<String, Integer> ownedMp = new HashMap<>();

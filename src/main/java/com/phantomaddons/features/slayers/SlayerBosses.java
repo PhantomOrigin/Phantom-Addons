@@ -67,7 +67,9 @@ public final class SlayerBosses {
 
     public static boolean anyFeatureActive() {
         return PhantomConfig.isSlayerLaserPredictionEnabled()
-                || PhantomConfig.isSlayerChiefSolverEnabled();
+                || PhantomConfig.isSlayerChiefSolverEnabled()
+                || PhantomConfig.isSlayerWolfBossEnabled()
+                || PhantomConfig.isSlayerEndermanBossEnabled();
     }
 
     public static void clear() {

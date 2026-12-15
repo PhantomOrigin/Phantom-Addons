@@ -44,6 +44,8 @@ public final class KuudraProfileData {
     public boolean armorApiEnabled = true;
     public boolean inventoryApiEnabled = true;
 
+    public int kuudraTalisman = -1;
+
     public GoldenDragonPet dpsGoldenDragonPet = null;
 
     public GoldenDragonPet rendGoldenDragonPet = null;

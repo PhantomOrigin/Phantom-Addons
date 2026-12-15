@@ -13,6 +13,13 @@ public final class WolfSlayerTab {
 
     public static void build(MenuBuilder m) {
         m.heading("Packmaster Soul");
+        Group boss = m.group("Boss Highlight",
+                PhantomConfig::isSlayerWolfBossEnabled, PhantomConfig::setSlayerWolfBossEnabled)
+                .withTooltip("Outlines your Packmaster Soul while it is visible.");
+        boss.add(new RgbInput("Colour",
+                PhantomConfig::getSlayerWolfBossColor, PhantomConfig::setSlayerWolfBossColor));
+        m.add(boss);
+
         Group solver = m.group("Chief Solver",
                 PhantomConfig::isSlayerChiefSolverEnabled, PhantomConfig::setSlayerChiefSolverEnabled)
                 .withTooltip("Highlights the Chief your Packmaster has possessed.");
@@ -22,6 +29,9 @@ public final class WolfSlayerTab {
         solver.add(new Slider("Fill Opacity",
                 PhantomConfig::getSlayerChiefFillOpacity, PhantomConfig::setSlayerChiefFillOpacity, "")
                 .withTooltip("How strong the fill is."));
+        solver.add(new Toggle("Hide Incorrect Chiefs",
+                PhantomConfig::isSlayerChiefHideOthers, PhantomConfig::setSlayerChiefHideOthers)
+                .withTooltip("Makes the Chiefs you shouldn't hit invisible."));
         solver.add(new Toggle("Line",
                 PhantomConfig::isSlayerChiefLineEnabled, PhantomConfig::setSlayerChiefLineEnabled)
                 .withTooltip("Draws a line to the highlighted Chief."));

@@ -179,7 +179,7 @@ public final class PvAnalysis {
         for (ItemStack s : hunter) anyHunter |= !s.isEmpty();
         trophyHunterArmor = anyHunter ? hunter : null;
         waterRod = PvGear.best(all, s -> PvGear.type(s).equals("FISHING ROD") && PvGear.tierIndex(s, LAVA_RODS) < 0
-                ? 1 + PvGear.statSum(s, fishing) : 0);
+                ? 1 + PvGear.statSum(s, fishing) + (PvGear.id(s).equals("GIANT_FISHING_ROD") ? 1_000_000 : 0) : 0);
     }
 
     // ── Kuudra (ported from the worker's weapon/pet matchers) ─────────────────

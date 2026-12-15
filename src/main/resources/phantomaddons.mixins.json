@@ -25,6 +25,7 @@
     "ArmorStandRendererMixin",
     "ChiefGlowMixin",
     "ChiefTintMixin",
+    "ChiefHideMixin",
     "FallingBlockMixin",
     "FishingHookMixin",
     "FishingHookRendererMixin",

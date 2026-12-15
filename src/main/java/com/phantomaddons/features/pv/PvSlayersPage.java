@@ -19,7 +19,7 @@ final class PvSlayersPage {
     private static final Slayer[] SLAYERS = {
             new Slayer("zombie", "Revenant Horror", "§2", 5, STANDARD_XP),
             new Slayer("spider", "Tarantula Broodfather", "§4", 5, STANDARD_XP),
-            new Slayer("wolf", "Sven Packmaster", "§f", 4, WOLF_XP),
+            new Slayer("wolf", "Sven Packmaster", "§f", 5, WOLF_XP),
             new Slayer("enderman", "Voidgloom Seraph", "§5", 4, WOLF_XP),
             new Slayer("blaze", "Inferno Demonlord", "§6", 4, WOLF_XP),
             new Slayer("vampire", "Riftstalker Bloodfiend", "§c", 5, VAMPIRE_XP),

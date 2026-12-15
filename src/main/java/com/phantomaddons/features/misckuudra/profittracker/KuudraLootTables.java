@@ -289,8 +289,8 @@ public final class KuudraLootTables {
         if (type == A) {
             if (PhantomConfig.isProfitArmorSalvage()) {
                 int essence = KuudraDrops.salvageEssence(id, 0);
-                double essencePrice = priceOf(S, KuudraDrops.CRIMSON_ESSENCE);
-                return essencePrice > 0 ? essence * essencePrice : -1;
+                double essencePrice = CroesusListener.bazaarSellPrice(KuudraDrops.CRIMSON_ESSENCE);
+                return essencePrice > 0 ? essence * essencePrice * PhantomConfig.getSalvageEssenceMultiplier() : -1;
             }
             return PriceCache.getBin(id);
         }

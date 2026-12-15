@@ -67,6 +67,7 @@ public final class KuudraProfileFetcher {
         data.catacombsLevel = intOr(root, "catacombsLevel", -1);
         data.foragingLevel = intOr(root, "foragingLevel", -1);
         data.bankBalance = longOr(root, "bankBalance", -1);
+        data.kuudraTalisman = intOr(root, "kuudraTalisman", -1);
 
         JsonObject tiers = objOrNull(root, "kuudraCompletions");
         if (tiers != null) {

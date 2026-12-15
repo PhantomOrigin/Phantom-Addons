@@ -43,6 +43,23 @@ public final class ChiefSolver {
     public static SlayerBosses.ChiefMob possessed() { return possessed; }
     public static String reason() { return reason; }
 
+    public static boolean shouldHide(net.minecraft.world.entity.Entity e) {
+        SlayerBosses.ChiefMob keep = possessed;
+        if (keep == null || !PhantomConfig.isSlayerChiefSolverEnabled() || !PhantomConfig.isSlayerChiefHideOthers()) return false;
+        boolean isStand = e instanceof net.minecraft.world.entity.decoration.ArmorStand;
+        for (SlayerBosses.ChiefMob c : SlayerBosses.chiefs()) {
+            if (c.id() == keep.id()) continue;
+            if (c.entity == e || c.stand == e) return true;
+            if (isStand && near(e, c.stand) && !near(e, keep.stand)) return true;
+        }
+        return false;
+    }
+
+    private static boolean near(net.minecraft.world.entity.Entity a, net.minecraft.world.entity.Entity b) {
+        double dx = a.getX() - b.getX(), dz = a.getZ() - b.getZ();
+        return dx * dx + dz * dz <= 0.36 && Math.abs(a.getY() - b.getY()) <= 1.2;
+    }
+
     public static void reset() {
         endRound();
         riseTicks = 0;

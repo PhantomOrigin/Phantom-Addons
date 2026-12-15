@@ -85,7 +85,23 @@ public final class AutoKickManager {
                 d.rendGoldenDragonPet != null ? d.rendGoldenDragonPet.level() : 0);
         checkAtLeast(reasons, "Golden Dragon Lvl", PhantomConfig.getAkMinGdragLevel(), gdragLevel);
 
+        int talisman = PhantomConfig.getAkMinKuudraTalisman().ordinal();
+        if (d.kuudraTalisman >= 0 && d.kuudraTalisman < talisman) {
+            var kinds = PhantomConfig.KuudraTalisman.values();
+            String has = d.kuudraTalisman == 0 ? "none" : talismanName(kinds[d.kuudraTalisman]);
+            reasons.add("Kuudra " + talismanName(kinds[talisman]) + " (has " + has + ")");
+        }
+
         return reasons;
+    }
+
+    private static String talismanName(PhantomConfig.KuudraTalisman t) {
+        return switch (t) {
+            case NONE -> "none";
+            case KIDNEY -> "Kidney";
+            case LUNG -> "Lung";
+            case HEART -> "Heart";
+        };
     }
 
     private static void checkAtLeast(List<String> reasons, String label, int threshold, int actual) {

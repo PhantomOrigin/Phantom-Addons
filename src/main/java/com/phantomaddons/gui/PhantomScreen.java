@@ -33,6 +33,10 @@ public class PhantomScreen extends Screen {
     private static final int BASE_PANEL_H = 280;
     private static int PANEL_W = BASE_PANEL_W;
     private static int PANEL_H = BASE_PANEL_H;
+    private static final int SCREEN_MARGIN = 8;
+
+    private float zoom = 1f;
+    private int viewW, viewH;
     private static final int ROW_GAP   = 1;
     private static final int PAD       = 12;
     private static final int INDENT    = 12;
@@ -157,7 +161,6 @@ public class PhantomScreen extends Screen {
     }
 
     public void onGuiScaleChanged() {
-        applyGuiScale(PhantomConfig.getUiGuiScale());
         resize(width, height);
     }
 
@@ -213,14 +216,23 @@ public class PhantomScreen extends Screen {
     public PhantomScreen() {
         super(Component.literal("PhantomAddons"));
         Theme.apply(PhantomConfig.getUiTheme());
-        applyGuiScale(PhantomConfig.getUiGuiScale());
         buildFeatures();
         startTabIn(currentTab);
     }
 
-    private static void applyGuiScale(float scale) {
-        PANEL_W = Math.round(BASE_PANEL_W * scale);
-        PANEL_H = Math.round(BASE_PANEL_H * scale);
+    private void layout() {
+        float content = PhantomConfig.getUiContentScale();
+        PANEL_W = Math.round(BASE_PANEL_W / content);
+        PANEL_H = Math.round(BASE_PANEL_H / content);
+        float fits = Math.min((width - SCREEN_MARGIN * 2) / (float) BASE_PANEL_W,
+                (height - SCREEN_MARGIN * 2) / (float) BASE_PANEL_H);
+        zoom = Math.max(0.1f, Math.min(PhantomConfig.getUiGuiScale(), fits)) * content;
+        viewW = Math.round(width / zoom);
+        viewH = Math.round(height / zoom);
+    }
+
+    private MouseButtonEvent inMenu(MouseButtonEvent click) {
+        return new MouseButtonEvent(click.x() / zoom, click.y() / zoom, click.buttonInfo());
     }
 
     @Override
@@ -235,8 +247,8 @@ public class PhantomScreen extends Screen {
 
     // ── Geometry ──────────────────────────────────────────────────────────────
 
-    private int px() { return width  / 2 - PANEL_W / 2; }
-    private int py() { return height / 2 - PANEL_H / 2; }
+    private int px() { return viewW / 2 - PANEL_W / 2; }
+    private int py() { return viewH / 2 - PANEL_H / 2; }
     private int cx() { return px() + SIDEBAR_W; }
     private int cy() { return py() + HEADER_H; }
     private int cw() { return PANEL_W - SIDEBAR_W; }
@@ -246,6 +258,7 @@ public class PhantomScreen extends Screen {
 
     @Override
     protected void init() {
+        layout();
         int sbx = px() + PANEL_W - SEARCH_RIGHT - SEARCH_W;
         int sby = py() + (HEADER_H - SEARCH_H) / 2;
         final int hitX0 = sbx, hitY0 = sby, hitX1 = sbx + SEARCH_W, hitY1 = sby + SEARCH_H;
@@ -260,6 +273,7 @@ public class PhantomScreen extends Screen {
         searchField.setBordered(false);
         searchField.setTextColor(C_TEXT);
         searchField.setTextShadow(darkMode);
+        searchField.setValue(query); // a resize rebuilds the field; keep what was being searched for
         searchField.setResponder(s -> { query = s.toLowerCase(); scroll = 0; });
         addRenderableWidget(searchField);
     }
@@ -419,7 +433,8 @@ public class PhantomScreen extends Screen {
     // ── Input ─────────────────────────────────────────────────────────────────
 
     @Override
-    public boolean mouseClicked(MouseButtonEvent click, boolean isDoubleClick) {
+    public boolean mouseClicked(MouseButtonEvent screenClick, boolean isDoubleClick) {
+        MouseButtonEvent click = inMenu(screenClick);
         for (Feature f : allLeaves) {
             if (f instanceof KeyCapture kc && kc.capturing) { kc.onMouseButton(click.button()); return true; }
         }
@@ -522,7 +537,9 @@ public class PhantomScreen extends Screen {
     }
 
     @Override
-    public boolean mouseDragged(MouseButtonEvent click, double dx, double dy) {
+    public boolean mouseDragged(MouseButtonEvent screenClick, double screenDx, double screenDy) {
+        MouseButtonEvent click = inMenu(screenClick);
+        double dx = screenDx / zoom, dy = screenDy / zoom;
         if (draggingScroll) {
             setScrollFromThumb(click.y() - sbThumbH / 2.0);
             return true;
@@ -532,14 +549,16 @@ public class PhantomScreen extends Screen {
     }
 
     @Override
-    public boolean mouseReleased(MouseButtonEvent click) {
+    public boolean mouseReleased(MouseButtonEvent screenClick) {
+        MouseButtonEvent click = inMenu(screenClick);
         draggingScroll = false;
         if (dragFeature != null) { dragFeature.onUp(); dragFeature = null; }
         return super.mouseReleased(click);
     }
 
     @Override
-    public boolean mouseScrolled(double mx, double my, double hScroll, double vScroll) {
+    public boolean mouseScrolled(double screenX, double screenY, double hScroll, double vScroll) {
+        double mx = screenX / zoom, my = screenY / zoom;
         Popup picker = openPicker();
         if (picker != null && picker.popupScroll(mx, my, vScroll)) return true;
         if (mx >= px() && mx <= px() + SIDEBAR_W && my >= py() + HEADER_H && my <= py() + PANEL_H) {
@@ -585,11 +604,12 @@ public class PhantomScreen extends Screen {
     }
 
     @Override
-    public void extractRenderState(GuiGraphicsExtractor ctx, int mx, int my, float delta) {
+    public void extractRenderState(GuiGraphicsExtractor ctx, int screenMx, int screenMy, float delta) {
+        int mx = Math.round(screenMx / zoom), my = Math.round(screenMy / zoom);
         this.frameDelta = delta;
         refreshDynamic();
         updateTextInput();
-        extractBackground(ctx, mx, my, delta);
+        extractBackground(ctx, screenMx, screenMy, delta);
 
         if (closing) {
             openAnim = Math.max(0f, openAnim - delta * CLOSE_ANIM_SPEED);
@@ -615,6 +635,8 @@ public class PhantomScreen extends Screen {
 
         var m = ctx.pose();
         m.pushMatrix();
+        m.scale(zoom, zoom);
+        m.pushMatrix();
         m.translate(pcx, pcy);
         m.scale(scale, scale);
         m.translate(-pcx, -pcy);
@@ -632,7 +654,6 @@ public class PhantomScreen extends Screen {
 
         ctx.enableScissor(px, py, px + PANEL_W, py + PANEL_H);
         roundedFill(ctx, px, py, px + PANEL_W, py + HEADER_H, C_HEADER, PANEL_RADIUS, true, true, false, false);
-        ctx.fill(px, py + HEADER_H - 1, px + PANEL_W, py + HEADER_H, C_ACCENT);
         int logoS = HEADER_H - 8, logoX = px + 6, logoY = py + 4;
         ctx.blit(darkMode ? LOGO : LOGO_LIGHT, logoX, logoY, logoX + logoS, logoY + logoS, 0f, 1f, 0f, 1f);
         drawText(ctx, font, Component.literal("PhantomAddons"),
@@ -645,10 +666,11 @@ public class PhantomScreen extends Screen {
         }
 
         roundedFill(ctx, px, py + HEADER_H, px + SIDEBAR_W, py + PANEL_H, C_SIDEBAR, PANEL_RADIUS, false, false, true, false);
-        ctx.fill(px + SIDEBAR_W - 1, py + HEADER_H, px + SIDEBAR_W, py + PANEL_H, C_BORDER);
         renderTabs(ctx, px, py, mx, my);
         renderSidebarBar(ctx, px, py, mx, my);
         renderContent(ctx, mx, my);
+        ctx.fill(px, py + HEADER_H - 1, px + PANEL_W, py + HEADER_H, C_ACCENT);
+        ctx.fill(px + SIDEBAR_W - 1, py + HEADER_H, px + SIDEBAR_W, py + PANEL_H, C_BORDER);
         Popup picker = openPicker();
         if (picker != null) {
             picker.setArea(cx(), cy(), cw(), ch());
@@ -659,6 +681,7 @@ public class PhantomScreen extends Screen {
 
         m.popMatrix();
         super.extractRenderState(ctx, mx, my, delta);
+        m.popMatrix();
     }
 
     private static final int TAB_ROW_H    = 22;

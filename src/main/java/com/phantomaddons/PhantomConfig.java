@@ -114,6 +114,12 @@ public class PhantomConfig {
     public static int             getKuudraPetLevel()         { return cfg.kuudraPetLevel; }
     public static int             getEssenceOfCrimson()       { return cfg.essenceOfCrimson; }
     public static int             getEchoOfEssence()          { return cfg.echoOfEssence; }
+    public static int             getCooledForges()           { return Math.clamp(cfg.cooledForges, 1, 5); }
+    public static void            setCooledForges(int v)      { cfg.cooledForges = Math.clamp(v, 1, 5); save(); }
+    /** Essence from salvaging: the Kuudra pet bonuses, plus 4% for each level of Cooled Forges. */
+    public static double          getSalvageEssenceMultiplier() {
+        return getKuudraPetEssenceMultiplier() * (1.0 + 0.04 * getCooledForges());
+    }
     public static double          getKuudraPetEssenceMultiplier() {
         double crimsonBonus = 0.01 * cfg.essenceOfCrimson * (1.0 + 0.03 * cfg.echoOfEssence);
         return kuudraPetRarity.essenceMultiplier(cfg.kuudraPetLevel) * (1.0 + crimsonBonus);
@@ -216,6 +222,10 @@ public class PhantomConfig {
     public static int     getAkMinBasic()         { return cfg.akMinBasic; }
     public static boolean isAkRequireRend()       { return cfg.akRequireRend; }
     public static int     getAkMinGdragLevel()    { return cfg.akMinGdragLevel; }
+    public static KuudraTalisman getAkMinKuudraTalisman() {
+        KuudraTalisman[] all = KuudraTalisman.values();
+        return all[Math.max(0, Math.min(all.length - 1, cfg.akMinKuudraTalisman))];
+    }
     public static boolean isPartyCmdsEnabled()        { return cfg.partyCmdsEnabled; }
     public static boolean isAutoRequeueEnabled()      { return cfg.autoRequeueEnabled; }
     public static boolean isAutoRequeueMessageEnabled() { return cfg.autoRequeueMessageEnabled; }
@@ -233,6 +243,7 @@ public class PhantomConfig {
     public static boolean isTentacleCancelLogEnabled() { return cfg.developerFeaturesEnabled && cfg.tentacleCancelLogEnabled; }
     public static UiTheme  getUiTheme() { return uiTheme; }
     public static float    getUiGuiScale() { return cfg.uiGuiScale; }
+    public static float    getUiContentScale() { return cfg.uiContentScale > 0f ? cfg.uiContentScale : 1f; }
     public static boolean  isTentacleReachEnabled() { return cfg.tentacleReachEnabled; }
     public static boolean  isTentacleReachGround() { return cfg.tentacleReachGround; }
     public static boolean  isTentacleReachLava() { return cfg.tentacleReachLava; }
@@ -312,6 +323,16 @@ public class PhantomConfig {
     public static void    setSlayerChiefFilled(boolean v)       { cfg.slayerChiefFilled = v; save(); }
     public static float   getSlayerChiefFillOpacity()           { return cfg.slayerChiefFillOpacity; }
     public static void    setSlayerChiefFillOpacity(float v)    { cfg.slayerChiefFillOpacity = clamp01(v); save(); }
+    public static boolean isSlayerWolfBossEnabled()             { return cfg.slayerWolfBossEnabled; }
+    public static void    setSlayerWolfBossEnabled(boolean v)   { cfg.slayerWolfBossEnabled = v; save(); }
+    public static int     getSlayerWolfBossColor()              { return cfg.slayerWolfBossColor; }
+    public static void    setSlayerWolfBossColor(int v)         { cfg.slayerWolfBossColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerEndermanBossEnabled()         { return cfg.slayerEndermanBossEnabled; }
+    public static void    setSlayerEndermanBossEnabled(boolean v) { cfg.slayerEndermanBossEnabled = v; save(); }
+    public static int     getSlayerEndermanBossColor()          { return cfg.slayerEndermanBossColor; }
+    public static void    setSlayerEndermanBossColor(int v)     { cfg.slayerEndermanBossColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerChiefHideOthers()             { return cfg.slayerChiefHideOthers; }
+    public static void    setSlayerChiefHideOthers(boolean v)   { cfg.slayerChiefHideOthers = v; save(); }
     public static boolean isSlayerChiefLineEnabled()            { return cfg.slayerChiefLineEnabled; }
     public static void    setSlayerChiefLineEnabled(boolean v)  { cfg.slayerChiefLineEnabled = v; save(); }
 
@@ -590,6 +611,7 @@ public class PhantomConfig {
     public static void setAkMinBasic(int v)            { cfg.akMinBasic = v;        save(); }
     public static void setAkRequireRend(boolean v)     { cfg.akRequireRend = v;     save(); }
     public static void setAkMinGdragLevel(int v)       { cfg.akMinGdragLevel = v;   save(); }
+    public static void setAkMinKuudraTalisman(KuudraTalisman v) { cfg.akMinKuudraTalisman = v.ordinal(); save(); }
     public static void setPartyCmdsEnabled(boolean v)       { cfg.partyCmdsEnabled = v;        save(); }
     public static void setAutoRequeueEnabled(boolean v)     { cfg.autoRequeueEnabled = v;      save(); }
     public static void setAutoRequeueMessageEnabled(boolean v) { cfg.autoRequeueMessageEnabled = v; save(); }
@@ -610,7 +632,12 @@ public class PhantomConfig {
     public static void setTentacleReachLava(boolean v) { cfg.tentacleReachLava = v; save(); }
     public static void setTentacleReachWarning(boolean v) { cfg.tentacleReachWarning = v; save(); }
     public static void setTentacleReachOpacity(float v) { cfg.tentacleReachOpacity = Math.max(0.02f, Math.min(1.0f, v)); save(); }
-    public static void setUiGuiScale(float v) { cfg.uiGuiScale = Math.max(0.7f, Math.min(1.6f, v)); save(); }
+    public static void setUiGuiScale(float v) {
+        if (cfg.uiContentScale <= 0f) cfg.uiContentScale = 1f;
+        cfg.uiGuiScale = Math.max(0.6f, Math.min(1.8f, v));
+        save();
+    }
+    public static void setUiContentScale(float v) { cfg.uiContentScale = Math.max(0.6f, Math.min(1.5f, v)); save(); }
     public static void setUiTransparencyEnabled(boolean v) { cfg.uiTransparencyEnabled = v; save(); }
     public static void setAutoSprintEnabled(boolean v)      { cfg.autoSprintEnabled = v;       save(); }
     public static void setSlotBindsEnabled(boolean v)       { cfg.slotBindsEnabled = v;        save(); }
@@ -974,7 +1001,11 @@ public class PhantomConfig {
             d.lavaOpacity             = clamp01(d.lavaOpacity);
             d.explosionHideRadius     = clamp01(d.explosionHideRadius);
             d.explosionSizeMultiplier = clamp01(d.explosionSizeMultiplier);
-            d.uiGuiScale = d.uiGuiScale <= 0f ? 1.0f : Math.max(0.7f, Math.min(1.6f, d.uiGuiScale));
+            d.uiGuiScale = d.uiGuiScale <= 0f ? 1.0f : Math.max(0.6f, Math.min(1.8f, d.uiGuiScale));
+            // Before there was a content size, the menu size grew the window but not what was in it.
+            // Undoing the menu size on the contents keeps an existing menu looking as it did.
+            if (d.uiContentScale <= 0f) d.uiContentScale = 1f / d.uiGuiScale;
+            d.uiContentScale = Math.max(0.6f, Math.min(1.5f, d.uiContentScale));
             d.pvGuiScale     = d.pvGuiScale     <= 0f ? 1.0f : Math.max(0.6f, Math.min(2.5f, d.pvGuiScale));
             d.pvElementScale = d.pvElementScale <= 0f ? 1.0f : Math.max(0.6f, Math.min(1.6f, d.pvElementScale));
 
@@ -1310,6 +1341,7 @@ public class PhantomConfig {
         int     akMinBasic             = -1;
         boolean akRequireRend          = false;
         int     akMinGdragLevel        = -1;
+        int     akMinKuudraTalisman    = 0;
         boolean partyCmdsEnabled        = true;
         boolean autoRequeueEnabled      = true;
         boolean autoRequeueMessageEnabled = true;
@@ -1328,6 +1360,7 @@ public class PhantomConfig {
         String  uiTheme = null;
         boolean uiTransparencyEnabled = true;
         float   uiGuiScale = 1.0f;
+        float   uiContentScale = 0f; // 0: not chosen yet
         boolean tentacleReachEnabled = false;
         boolean tentacleReachGround = false;
         boolean tentacleReachLava = false;
@@ -1542,6 +1575,11 @@ public class PhantomConfig {
         boolean slayerChiefFilled   = false;
         float   slayerChiefFillOpacity = 0.75f;
         boolean slayerChiefLineEnabled = false;
+        boolean slayerChiefHideOthers = false;
+        boolean slayerWolfBossEnabled = false;
+        int     slayerWolfBossColor   = 0xFF8A2B;
+        boolean slayerEndermanBossEnabled = false;
+        int     slayerEndermanBossColor   = 0xB040FF;
         int     wardrobeOpenKey     = -1;
         int     statsOpenKey        = -1;
         int     petsOpenKey         = -1;
@@ -1589,6 +1627,7 @@ public class PhantomConfig {
         int     kuudraPetLevel         = 100;
         int     essenceOfCrimson       = 10;
         int     echoOfEssence          = 10;
+        int     cooledForges           = 5;
 
         boolean chestValueGuiEnabled   = true;
         float   chestValueHudX         = 0.3f;

@@ -96,6 +96,10 @@ public final class MiscKuudraTab {
                 () -> (float) PhantomConfig.getEchoOfEssence(),
                 v  -> PhantomConfig.setEchoOfEssence(Math.round(v)))
                 .withTooltip("Each level adds 3% to the bonus from Essence of Crimson."));
+        profit.add(new RangeSlider("Cooled Forges", 1, 5, "%.0f",
+                () -> (float) PhantomConfig.getCooledForges(),
+                v  -> PhantomConfig.setCooledForges(Math.round(v)))
+                .withTooltip("Your Cooled Forges level, which adds 4% more essence from salvaging per level."));
         m.add(profit);
 
         m.add(new Toggle("Highlight Unopened Chests",
@@ -200,6 +204,18 @@ public final class MiscKuudraTab {
                     .withTooltip("Players must have Rend to stay."));
             autoKick.add(new OptionalIntInput("Gdrag Level", PhantomConfig::getAkMinGdragLevel, PhantomConfig::setAkMinGdragLevel)
                     .withTooltip("The lowest Golden Dragon pet level a player needs."));
+            autoKick.add(new Cycle("Kuudra Talisman",
+                    () -> switch (PhantomConfig.getAkMinKuudraTalisman()) {
+                        case NONE -> "Any";
+                        case KIDNEY -> "Kidney";
+                        case LUNG -> "Lung";
+                        case HEART -> "Heart";
+                    },
+                    () -> {
+                        var all = PhantomConfig.KuudraTalisman.values();
+                        PhantomConfig.setAkMinKuudraTalisman(all[(PhantomConfig.getAkMinKuudraTalisman().ordinal() + 1) % all.length]);
+                    })
+                    .withTooltip("The weakest Kuudra talisman a player needs; a better one also counts."));
             m.add(autoKick);
         }
     }

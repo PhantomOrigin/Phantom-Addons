@@ -13,7 +13,7 @@ import com.phantomaddons.gui.IntInput;
 import com.phantomaddons.gui.KeyCapture;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.RefreshToggle;
-import com.phantomaddons.gui.RangeSlider;
+import com.phantomaddons.gui.ReleaseSlider;
 import com.phantomaddons.gui.Toggle;
 import net.minecraft.client.Minecraft;
 
@@ -66,10 +66,14 @@ public final class AboutTab {
                 PhantomConfig::isUiTransparencyEnabled,
                 v -> { PhantomConfig.setUiTransparencyEnabled(v); m.screen().onThemeChanged(); })
                 .withTooltip("Makes parts of the menu see-through."));
-        m.add(new RangeSlider("GUI Scale", 0.7f, 1.6f, "%.2fx",
+        m.add(new ReleaseSlider("Menu Size", 0.6f, 1.8f, "%.2fx",
                 PhantomConfig::getUiGuiScale,
                 v -> { PhantomConfig.setUiGuiScale(v); m.screen().onGuiScaleChanged(); })
-                .withTooltip("Changes how big this menu is."));
+                .withTooltip("Makes the whole menu bigger or smaller."));
+        m.add(new ReleaseSlider("Content Size", 0.6f, 1.5f, "%.2fx",
+                PhantomConfig::getUiContentScale,
+                v -> { PhantomConfig.setUiContentScale(v); m.screen().onGuiScaleChanged(); })
+                .withTooltip("Changes the size of the text and buttons without changing the size of the menu."));
         m.heading("Information and data");
         m.add(new Toggle("Show Changelog on Update",
                 PhantomConfig::isChangelogEnabled, PhantomConfig::setChangelogEnabled)

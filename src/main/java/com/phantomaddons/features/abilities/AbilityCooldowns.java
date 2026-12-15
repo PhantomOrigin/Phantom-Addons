@@ -166,9 +166,6 @@ public final class AbilityCooldowns {
             int rgb = dye.rgb() & 0xFFFFFF;
             Object[] before = worn.get(slot);
             boolean same = before != null && before[0].equals(key);
-            if (same && (Integer) before[1] != rgb)
-                com.phantomaddons.PhantomAddons.LOGGER.info("[PhantomAddons] {} changed colour {} -> {}", id,
-                        String.format("#%06X", (Integer) before[1]), String.format("#%06X", rgb));
             if (same && !redder((Integer) before[1]) && redder(rgb)) {
                 fired = true;
                 firedItem = id;

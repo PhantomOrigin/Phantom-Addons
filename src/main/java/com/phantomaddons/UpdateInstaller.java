@@ -108,7 +108,7 @@ public final class UpdateInstaller {
             try (var stream = Files.walk(modsDir, MAX_SCAN_DEPTH)) {
                 stream.filter(Files::isRegularFile).forEach(p -> {
                     String name = p.getFileName().toString();
-                    if (name.endsWith(".jar.disabled")) {
+                    if (isDisabledPhantomAddonsJar(name)) {
                         try {
                             Files.deleteIfExists(p);
                             PhantomAddons.LOGGER.info("[PhantomAddons] Cleaned up leftover: {}", p.getFileName());
@@ -166,6 +166,11 @@ public final class UpdateInstaller {
 
     private static final java.util.regex.Pattern JAR_NAME = java.util.regex.Pattern.compile(
             "^(?:(\\d+\\.\\d+(?:\\.\\d+|\\.x)?)-)?PhantomAddons-(.+?)(-full-noautoupdate|-full)?\\.jar$");
+
+    private static boolean isDisabledPhantomAddonsJar(String fileName) {
+        return fileName.endsWith(".disabled")
+                && JAR_NAME.matcher(fileName.substring(0, fileName.length() - ".disabled".length())).matches();
+    }
 
     private static String mcPrefix(String fileName) {
         var m = JAR_NAME.matcher(fileName);

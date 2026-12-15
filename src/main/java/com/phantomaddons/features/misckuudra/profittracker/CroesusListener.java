@@ -161,8 +161,8 @@ public final class CroesusListener {
                     int stars   = KuudraDrops.countStars(rawName);
                     int essence = KuudraDrops.salvageEssence(armorId, stars);
                     double essencePrice = bazaarSellPrice(KuudraDrops.CRIMSON_ESSENCE);
-                    double petMult = PhantomConfig.getKuudraPetEssenceMultiplier();
-                    long val = (long)(essence * essencePrice * petMult);
+                    double salvageMult = PhantomConfig.getSalvageEssenceMultiplier();
+                    long val = (long)(essence * essencePrice * salvageMult);
                     itemsValue += val;
                 } else {
                     double price = PriceCache.getBin(armorId);
@@ -178,8 +178,8 @@ public final class CroesusListener {
                     int stars   = KuudraDrops.countStars(rawName);
                     int essence = KuudraDrops.salvageEssence(weaponId, stars);
                     double essencePrice = bazaarSellPrice(KuudraDrops.CRIMSON_ESSENCE);
-                    double petMult = PhantomConfig.getKuudraPetEssenceMultiplier();
-                    price = essence * essencePrice * petMult;
+                    double salvageMult = PhantomConfig.getSalvageEssenceMultiplier();
+                    price = essence * essencePrice * salvageMult;
                 } else if (KuudraDrops.AH_WEAPON_IDS.contains(weaponId)) {
                     price = PriceCache.getBin(weaponId);
                 } else {

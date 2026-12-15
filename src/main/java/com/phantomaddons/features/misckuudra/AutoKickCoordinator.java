@@ -14,6 +14,10 @@ public final class AutoKickCoordinator {
         return claimed.add(name.toLowerCase());
     }
 
+    public static void release(String name) {
+        claimed.remove(name.toLowerCase());
+    }
+
     public static void reset() {
         claimed.clear();
     }

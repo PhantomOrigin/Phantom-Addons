@@ -87,11 +87,13 @@ public final class PartyCommands {
             }
             case JOINED -> {
                 partyMembers.add(event.name());
+                AutoKickCoordinator.release(event.name());
                 ShitterList.checkAutoKick(event.name());
                 return;
             }
             case FINDER_JOINED -> {
                 partyMembers.add(event.name());
+                AutoKickCoordinator.release(event.name());
                 ShitterList.checkAutoKick(event.name());
                 onPartyFinderJoin(event.name());
                 return;
