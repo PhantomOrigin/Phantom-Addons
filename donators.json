@@ -67,19 +67,19 @@
       "name": "Catboyaholic",
       "uuid": "b3f1600cb9bb44648be72d70f41ef60b",
       "replace": "&l{name}",
-      "colors": ["#1b83bf", "#7f58a3"],
+      "colors": ["#821052", "#e61990"],
       "length": 50,
       "direction": "right",
-      "speed": 4
+      "speed": 8
     },
     {
       "name": "Catgirlaholic",
       "uuid": "4b514768f51843efbc073c96750cf276",
       "replace": "&l{name}",
-      "colors": ["#1b83bf", "#7f58a3"],
+      "colors": ["#821052", "#e61990"],
       "length": 50,
       "direction": "left",
-      "speed": 4
+      "speed": 8
     }
   ]
 }
