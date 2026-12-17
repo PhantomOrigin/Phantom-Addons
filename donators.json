@@ -2,6 +2,7 @@
   "donators": [
     {
       "name": "PhantomOrigin",
+      "uuid": "693f56a9840c4cef970e11a6f967ea0c",
       "replace": "&l{name}",
       "colors": ["#ff5555", "#ffaa00", "#ffff55", "#55ff55", "#55ffff", "#5555ff", "#ff55ff"],
       "length": 100,
@@ -10,6 +11,7 @@
     },
     {
       "name": "Bot_McYT",
+      "uuid": "2af097b8123a4d80b1d95c1ee7d62e47",
       "replace": "&l{name}",
       "colors": ["#ff2020", "#400000", "#000000"],
       "length": 25,
@@ -18,6 +20,7 @@
     },
     {
       "name": "_ICURUS_",
+      "uuid": "27fcca869821400c9cb7d288be3bfa70",
       "replace": "&l{name}",
       "colors": ["#ff00ff", "#00e5ff"],
       "length": 40,
@@ -26,6 +29,7 @@
     },
     {
       "name": "Phobo_S_",
+      "uuid": "8c4d359d8f8d4957a389f7120b52e717",
       "replace": "&l{name}",
       "colors": ["#b0f6ff", "#b0f6ff", "#b0f6ff", "#ffffff"],
       "length": 50,
@@ -34,6 +38,7 @@
     },
     {
       "name": "HoeEnthusiast",
+      "uuid": "190263c9aa5249d6ac240f6078aedc07",
       "replace": "&l{name}",
       "colors": ["#a8e6ff", "#ffffff", "#5bc0eb"],
       "length": 25,
@@ -42,6 +47,7 @@
     },
     {
       "name": "Gam3play",
+      "uuid": "6565f793856f4084a9cc4e230e2f8ca5",
       "replace": "&l{name}",
       "colors": ["#a8e6ff", "#ffffff", "#5bc0eb"],
       "length": 25,
@@ -50,10 +56,29 @@
     },
     {
       "name": "Clashbad",
+      "uuid": "6397dbb2f0c9458a96837ab9f4b437f9",
       "replace": "&l{name}",
       "colors": ["#a8e6ff", "#ffffff", "#5bc0eb"],
       "length": 25,
       "direction": "right",
+      "speed": 4
+    },
+    {
+      "name": "Catboyaholic",
+      "uuid": "b3f1600cb9bb44648be72d70f41ef60b",
+      "replace": "&l{name}",
+      "colors": ["#1b83bf", "#7f58a3"],
+      "length": 50,
+      "direction": "right",
+      "speed": 4
+    },
+    {
+      "name": "Catgirlaholic",
+      "uuid": "4b514768f51843efbc073c96750cf276",
+      "replace": "&l{name}",
+      "colors": ["#1b83bf", "#7f58a3"],
+      "length": 50,
+      "direction": "left",
       "speed": 4
     }
   ]
