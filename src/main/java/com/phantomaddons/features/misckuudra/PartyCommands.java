@@ -215,14 +215,14 @@ public final class PartyCommands {
         if (cmd.equals("!dt")) {
             AutoRequeue.setTempDisabled(true);
             if (PhantomConfig.isAutoRequeueMessageEnabled() && isPartyLeader()) {
-                send("pc [Phantom] Auto Requeue: OFF");
+                send("pc Auto Requeue: OFF");
             }
             return;
         }
         if (cmd.equals("!undt")) {
             AutoRequeue.setTempDisabled(false);
             if (PhantomConfig.isAutoRequeueMessageEnabled() && isPartyLeader()) {
-                send("pc [Phantom] Auto Requeue: ON");
+                send("pc Auto Requeue: ON");
             }
             return;
         }
@@ -261,7 +261,7 @@ public final class PartyCommands {
                 runs  = tier < 1 ? 0 : com.phantomaddons.features.misckuudra.splits.KuudraSplitTimer.getSessionRunCount(tier);
             }
             if (avg < 0) return;
-            send("pc [Phantom] " + label + " Average: " + formatAverage(avg) + " (" + runs + " runs)");
+            send("pc " + label + " Average: " + formatAverage(avg) + " (" + runs + " runs)");
         }
     }
 

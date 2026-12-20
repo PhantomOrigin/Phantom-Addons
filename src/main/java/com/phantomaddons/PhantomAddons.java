@@ -197,7 +197,7 @@ public class PhantomAddons implements ClientModInitializer {
                 com.phantomaddons.features.misckuudra.KickedTimerHud.onKicked();
                 PhantomConfig.playNotificationSound(PhantomConfig.SOUND_KICKED);
                 if (mc.getConnection() != null)
-                    mc.execute(() -> mc.getConnection().sendCommand("pc [Phantom] Kicked from Skyblock!"));
+                    mc.execute(() -> mc.getConnection().sendCommand("pc Kicked from Skyblock!"));
             }
         });
     }

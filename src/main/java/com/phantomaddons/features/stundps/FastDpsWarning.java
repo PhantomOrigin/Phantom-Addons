@@ -43,7 +43,7 @@ public final class FastDpsWarning {
 
         String duration = String.format("%.2fs", dpsTicks / 20.0);
         mc.getConnection().sendCommand(
-                "pc [Phantom] DPS FAST! Dps Took: " + duration);
+                "pc DPS FAST! Dps Took: " + duration);
 
         dpsTicks = 0;
     }

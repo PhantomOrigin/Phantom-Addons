@@ -57,8 +57,8 @@ public final class SoloDetector {
         Minecraft client = Minecraft.getInstance();
         client.execute(() -> {
             if (client.player == null) return;
-            client.player.connection.sendCommand("pc [Phantom] SOLO!");
-            PhantomAddons.LOGGER.info("[SoloDetector] Sent /pc [Phantom] SOLO!");
+            client.player.connection.sendCommand("pc SOLO!");
+            PhantomAddons.LOGGER.info("[SoloDetector] Sent /pc SOLO!");
         });
     }
 

@@ -19,7 +19,7 @@ public final class DoublePearlCoords {
             "\\[IQ]\\s+(.+?)\\s+x:\\s*(-?[\\d,.]+),\\s*y:\\s*(-?[\\d,.]+),\\s*z:\\s*(-?[\\d,.]+)",
             Pattern.CASE_INSENSITIVE);
     private static final Pattern PA_PATTERN = Pattern.compile(
-            "\\[Phantom]\\s+(.+?)\\s+x:\\s*(-?[\\d.]+)\\s+y:\\s*(-?[\\d.]+)\\s+z:\\s*(-?[\\d.]+)",
+            "(.+?)\\s+x:\\s*(-?[\\d.]+)\\s+y:\\s*(-?[\\d.]+)\\s+z:\\s*(-?[\\d.]+)",
             Pattern.CASE_INSENSITIVE);
 
     private static final Map<PickupLocation, Vec3> landingCache =

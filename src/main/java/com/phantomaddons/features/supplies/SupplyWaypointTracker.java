@@ -45,7 +45,7 @@ public final class SupplyWaypointTracker {
     };
 
     private static final Pattern PING_PATTERN = Pattern.compile(
-            "\\[Phantom] ([\\w ]+) x: (-?\\d+\\.\\d+) y: (-?\\d+\\.\\d+) z: (-?\\d+\\.\\d+)");
+            "([\\w ]+) x: (-?\\d+\\.\\d+) y: (-?\\d+\\.\\d+) z: (-?\\d+\\.\\d+)");
 
     private static int ticksSinceStart         = -1;
     private static boolean pingFired           = false;
@@ -167,7 +167,7 @@ public final class SupplyWaypointTracker {
         if (!IS_SECOND_SUPPLY[bestSpotIdx]) return;
 
         Vec3   pos = best.center;
-        String msg = String.format("[Phantom] %s x: %.2f y: %.2f z: %.2f",
+        String msg = String.format("%s x: %.2f y: %.2f z: %.2f",
                 SPOT_NAMES[bestSpotIdx], pos.x, pos.y, pos.z);
         PartyChatQueue.send(msg);
     }
