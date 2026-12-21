@@ -12,7 +12,7 @@ import static com.phantomaddons.gui.Theme.*;
 
 final class PvStoragePage {
 
-    enum Kind { BACKPACKS, ENDER, RIFT_ENDER }
+    enum Kind { BACKPACKS, ENDER, RIFT_ENDER, VAULT }
 
     private PvStoragePage() {}
 
@@ -22,12 +22,14 @@ final class PvStoragePage {
                       int x, int y, int w, int h, int mx, int my, int scroll) {
         int pad = PvPages.PAD;
         int y0 = y + pad - scroll;
-        boolean backpacks = kind == Kind.BACKPACKS;
-        List<ItemStack> chest = kind == Kind.RIFT_ENDER ? v.riftEnderChest : v.enderChest;
+        boolean backpacks = kind == Kind.BACKPACKS, vault = kind == Kind.VAULT;
+        List<ItemStack> chest = kind == Kind.RIFT_ENDER ? v.riftEnderChest : vault ? v.vault : v.enderChest;
         boolean apiOn = kind == Kind.RIFT_ENDER ? v.riftInventoryApi : v.inventoryApi;
-        int count = backpacks ? v.backpacks.size() : (chest.size() + ENDER_PAGE - 1) / ENDER_PAGE;
+        int count = backpacks ? v.backpacks.size()
+                : vault ? (chest.stream().allMatch(ItemStack::isEmpty) ? 0 : 1)
+                : (chest.size() + ENDER_PAGE - 1) / ENDER_PAGE;
         if (count == 0) {
-            s.text(ctx, backpacks ? "No backpacks." : (apiOn ? "Ender chest is empty." : "Inventory API disabled."),
+            s.text(ctx, backpacks ? "No backpacks." : (apiOn ? (vault ? "Personal vault is empty." : "Ender chest is empty.") : "Inventory API disabled."),
                     x + pad, y0, PvTheme.dim(), 0.85f * s.es);
             return s.lineH(s.es);
         }
@@ -46,6 +48,13 @@ final class PvStoragePage {
             icon = i -> v.backpacks.get(i).icon();
             number = i -> String.valueOf(v.backpacks.get(i).index() + 1);
             name = i -> "Backpack " + (v.backpacks.get(i).index() + 1);
+        } else if (vault) {
+            items = chest;
+            label = "Personal Vault";
+            ItemStack vaultIcon = new ItemStack(Items.CHEST);
+            icon = i -> vaultIcon;
+            number = i -> "1";
+            name = i -> label;
         } else {
             int from = page * ENDER_PAGE;
             items = chest.subList(from, Math.min(chest.size(), from + ENDER_PAGE));
@@ -56,9 +65,9 @@ final class PvStoragePage {
             name = i -> chestName + (i + 1);
         }
 
-        int navH = pageButtons(s, ctx, key, count, page, icon, number, name, x, y0, w, mx, my);
+        int navH = vault ? 0 : pageButtons(s, ctx, key, count, page, icon, number, name, x, y0, w, mx, my);
         float ls = Math.min(s.es, 1.2f);
-        int ly = y0 + navH + 5;
+        int ly = vault ? y0 : y0 + navH + 5;
         s.text(ctx, label, x + (w - s.textW(label, ls)) / 2, ly, C_TEXT, ls);
 
         int rows = Math.max(1, (items.size() + 8) / 9);
@@ -71,7 +80,7 @@ final class PvStoragePage {
         int g = PvScreen.gapFor(sz);
         int tallest = rows;
         if (backpacks) for (PvProfileView.Backpack b : v.backpacks) tallest = Math.max(tallest, (b.items().size() + 8) / 9);
-        else tallest = Math.max(tallest, (Math.min(chest.size(), ENDER_PAGE) + 8) / 9);
+        else if (!vault) tallest = Math.max(tallest, (Math.min(chest.size(), ENDER_PAGE) + 8) / 9);
         int tallSz = s.fitSlot((w - 2 * pad) / 9.12, slotsAvailH / (tallest * 1.12));
         int pagerY = Math.max(gy + tallest * (tallSz + PvScreen.gapFor(tallSz)) + valueH + 4, gy + rows * (sz + g) + valueH + 4);
         int gridW = 9 * (sz + g) - g;
@@ -82,8 +91,9 @@ final class PvStoragePage {
         }
         if (showValue) {
             PvNetworth.Result worth = s.networth(v);
-            double[] values = worth == null ? new double[0] : backpacks ? worth.backpacks() : worth.enderPages();
-            String text = "§7Value: " + (worth != null ? "§6" + PvScreen.fmt(page < values.length ? values[page] : 0)
+            double[] values = worth == null || vault ? new double[0] : backpacks ? worth.backpacks() : worth.enderPages();
+            double shown = vault ? (worth != null ? worth.parts().getOrDefault("Vault", 0.0) : 0) : page < values.length ? values[page] : 0;
+            String text = "§7Value: " + (worth != null ? "§6" + PvScreen.fmt(shown)
                     : PvNetworth.status(v));
             s.text(ctx, text, x + (w - s.textW(text, ls)) / 2, gy + rows * (sz + g) + 4, C_TEXT, ls);
         }

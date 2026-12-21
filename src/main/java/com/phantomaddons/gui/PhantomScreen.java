@@ -3,6 +3,7 @@ package com.phantomaddons.gui;
 import com.mojang.blaze3d.platform.InputConstants;
 import com.phantomaddons.HudEditorScreen;
 import com.phantomaddons.PhantomConfig;
+import com.phantomaddons.features.miscskyblock.AudioVisualTweaks;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
@@ -73,6 +74,93 @@ public class PhantomScreen extends Screen {
     private static final int   TAB_OUT_DIST = 24;
     private static final int   TAB_IN_DIST  = 40;
 
+    // ── Sound / Particle Manager ─────────────────────────────────────────────
+    private enum Swap { NONE, OUT, IN }
+    private TweakManager mgr = null;          // null = the normal menu
+    private Swap     swap        = Swap.NONE;
+    private float    swapElapsed = 0f;
+    private Runnable swapAction  = null;
+    private int      mainScroll = 0, mainTabScroll = 0;
+    private static final float SWAP_SPEED       = 0.4f;  // per tick, for one row: 2.5 ticks ≈ 125 ms
+    private static final float SWAP_STAGGER     = 0.3f;  // ticks between one row and the next
+    private static final int   SWAP_MAX_STAGGER = 9;
+    private static final float SWAP_PHASE       = SWAP_MAX_STAGGER * SWAP_STAGGER + 1f / SWAP_SPEED;
+    private static final int   SWAP_SIDE_DIST   = 110;
+    private static final int   SWAP_CONTENT_DIST = 140;
+
+    float swapP(int index) {
+        if (swap == Swap.NONE) return 1f;
+        float t = Mth.clamp((swapElapsed - Math.min(Math.max(index, 0), SWAP_MAX_STAGGER) * SWAP_STAGGER) * SWAP_SPEED, 0f, 1f);
+        return swap == Swap.OUT ? 1f - t : t;
+    }
+
+    float swapDx(float p, boolean sidebar) {
+        if (swap == Swap.NONE || p >= 1f) return 0f;
+        float off = swap == Swap.OUT ? (1f - p) * (1f - p) : 1f - easeOut(p);
+        return (sidebar ? -SWAP_SIDE_DIST : SWAP_CONTENT_DIST) * off;
+    }
+
+    private void startSwap(Runnable atMidpoint) {
+        swap = Swap.OUT;
+        swapElapsed = 0f;
+        swapAction = atMidpoint;
+    }
+
+    private void clearSearch() {
+        query = "";
+        if (searchField != null) searchField.setValue("");
+        scroll = 0;
+    }
+
+    public void openManager(AudioVisualTweaks.Kind kind) {
+        if (swap != Swap.NONE || mgr != null) return;
+        startSwap(() -> {
+            cancelAllInputs();
+            mainScroll = scroll;
+            mainTabScroll = tabScroll;
+            mgr = new TweakManager(kind);
+            clearSearch();
+            tabScroll = 0;
+            sbMaxScroll = 0;
+        });
+    }
+
+    public void openManagerNow(AudioVisualTweaks.Kind kind) {
+        mgr = new TweakManager(kind);
+        swap = Swap.IN;
+        swapElapsed = 0f;
+        tabInT = 1f;
+    }
+
+    private void closeManager() {
+        if (swap != Swap.NONE || mgr == null) return;
+        startSwap(() -> {
+            cancelAllInputs();
+            mgr = null;
+            clearSearch();
+            scroll = mainScroll;
+            tabScroll = mainTabScroll;
+            sbMaxScroll = 0;
+            outgoingRows = null;
+            tabOutT = 1f;
+            tabInT = 1f;
+        });
+    }
+
+    private void stepSwap(float delta) {
+        if (swap == Swap.NONE) return;
+        swapElapsed += delta;
+        if (swapElapsed < SWAP_PHASE) return;
+        if (swap == Swap.OUT) {
+            if (swapAction != null) swapAction.run();
+            swapAction = null;
+            swap = Swap.IN;
+            swapElapsed = 0f;
+        } else {
+            swap = Swap.NONE;
+        }
+    }
+
     // ── Menu tree ─────────────────────────────────────────────────────────────
 
     private static class RenderRow {
@@ -92,11 +180,12 @@ public class PhantomScreen extends Screen {
     private Feature capturingFeature(boolean includeKeyCaptures) {
         for (Feature f : allLeaves)
             if (f.isCapturing() && (includeKeyCaptures || !(f instanceof KeyCapture))) return f;
-        return null;
+        return mgr != null ? mgr.capturing() : null;
     }
 
     private void cancelAllInputs() {
         for (Feature f : allLeaves) f.cancel();
+        if (mgr != null) mgr.cancelInputs();
     }
 
     private Popup openPicker() {
@@ -561,6 +650,8 @@ public class PhantomScreen extends Screen {
             return true;
         }
 
+        if (swap != Swap.NONE) return true; // tabs and rows are mid-flight
+
         if (sbMaxScroll > 0) {
             int sbX = cx() + cw() - 5;
             if (mx >= sbX - 1 && mx <= sbX + 4 && my >= sbTrackTop && my <= sbTrackTop + sbTrackH) {
@@ -573,6 +664,8 @@ public class PhantomScreen extends Screen {
                 return true;
             }
         }
+
+        if (mgr != null) return managerClick(mx, my);
 
         int startY = py() + HEADER_H + 6;
         for (TabRow r : tabRows) {
@@ -617,6 +710,24 @@ public class PhantomScreen extends Screen {
                     return false;
                 }
             }
+        }
+        return false;
+    }
+
+    private boolean managerClick(double mx, double my) {
+        cancelAllInputs();
+        String hit = mgr.sidebarHit(mx, my, px(), SIDEBAR_W, py() + HEADER_H + 6, barTop(), tabScroll);
+        if (hit != null) {
+            if (TweakManager.BACK.equals(hit)) closeManager();
+            else if (!hit.equals(mgr.category)) { mgr.select(hit); scroll = 0; }
+            return true;
+        }
+        if (mgr.headingClick(mx, my, query)) return true;
+        TweakManager.Hit row = mgr.rowAt(mx, my, cx(), cy(), cw(), ch(), scroll, query);
+        if (row != null && row.row().onDown(mx, my, row.x(), row.y(), row.w())) {
+            dragFeature = row.row();
+            dragX = row.x(); dragY = row.y(); dragW = row.w();
+            return true;
         }
         return false;
     }
@@ -686,6 +797,7 @@ public class PhantomScreen extends Screen {
             return true;
         }
 
+        if (key == InputConstants.KEY_ESCAPE && mgr != null) { closeManager(); return true; }
         if (key == InputConstants.KEY_ESCAPE) { this.onClose(); return true; }
         return super.keyPressed(event);
     }
@@ -734,6 +846,7 @@ public class PhantomScreen extends Screen {
             tabInT = Math.min(1f, tabInElapsed / maxNeeded);
         }
         stepAnims(delta);
+        stepSwap(delta);
 
         int px = px(), py = py();
         float prog  = openProgress();
@@ -762,7 +875,8 @@ public class PhantomScreen extends Screen {
                 gradCenterX, gradCenterY, gradRadius,
                 shade(C_BG, bgShade), shade(C_BG, -bgShade), PANEL_RADIUS, true, true, true, true);
 
-        ctx.enableScissor(px, py, px + PANEL_W, py + PANEL_H);
+        int clipPad = (int) Math.ceil(2f / Math.max(0.5f, zoom * scale)) + 1;
+        ctx.enableScissor(px, py, px + PANEL_W + clipPad, py + PANEL_H + clipPad);
         roundedFill(ctx, px, py, px + PANEL_W, py + HEADER_H, C_HEADER, PANEL_RADIUS, true, true, false, false);
         int logoS = HEADER_H - 8, logoX = px + 6, logoY = py + 4;
         ctx.blit(darkMode ? LOGO : LOGO_LIGHT, logoX, logoY, logoX + logoS, logoY + logoS, 0f, 1f, 0f, 1f);
@@ -787,6 +901,11 @@ public class PhantomScreen extends Screen {
             picker.renderPopup(ctx, this, mx, my);
         }
         if (barHoverLabel != null) drawTooltip(ctx, barHoverLabel, mx, my);
+        if (pendingTip != null || pendingWarn != null) {
+            ctx.nextStratum();
+            drawTooltip(ctx, pendingTip, pendingWarn, pendingTipX, pendingTipY, cx(), cy(), cx() + cw(), cy() + ch());
+            pendingTip = pendingWarn = null;
+        }
         ctx.disableScissor();
 
         if (prog >= 1f) {
@@ -913,6 +1032,7 @@ public class PhantomScreen extends Screen {
     }
 
     private void renderTabs(GuiGraphicsExtractor ctx, int px, int py, int mx, int my) {
+        if (mgr != null) { renderManagerTabs(ctx, px, py, mx, my); return; }
         layoutTabRows();
         int startY = py + HEADER_H + 6;
 
@@ -921,50 +1041,80 @@ public class PhantomScreen extends Screen {
         tabScroll = Mth.clamp(tabScroll, 0, maxScroll);
 
         ctx.enableScissor(px, startY, px + SIDEBAR_W, barTop());
-        for (TabRow r : tabRows) {
-            int tx = px, ty = startY + r.y() - tabScroll;
+        for (int i = 0; i < tabRows.size(); i++) {
+            TabRow r = tabRows.get(i);
+            int ty = startY + r.y() - tabScroll;
             if (ty + r.h() < startY || ty > barTop()) continue;
 
-            if (r.isHeader()) {
-                boolean expanded = isCategoryExpanded(r.label());
-                boolean headerHover = mx >= tx && mx <= tx + SIDEBAR_W - 1 && my >= ty && my <= ty + r.h()
-                        && my >= startY && my <= barTop();
-                String arrow = expanded ? "▼" : "▶";
-                drawText(ctx, font, Component.literal(arrow),
-                        tx + 10, ty + (r.h() - font.lineHeight) / 2 + 1, headerHover ? C_TEXT : C_TEXT_DIM);
-                drawText(ctx, font, Component.literal(r.label()),
-                        tx + 20, ty + (r.h() - font.lineHeight) / 2 + 1, headerHover ? C_TEXT : C_TEXT_DIM);
-                continue;
+            float p = swapP(i);
+            var pose = ctx.pose();
+            pose.pushMatrix();
+            pose.translate(swapDx(p, true), 0f);
+            float prevFade = GuiFade.push(smooth(p));
+            try {
+                renderTabRow(ctx, r, px, ty, startY, p >= 1f, mx, my);
+            } finally {
+                GuiFade.pop(prevFade);
+                pose.popMatrix();
             }
-
-            boolean active = r.tab() == currentTab && query.isEmpty();
-            boolean hover  = !active && mx >= tx && mx <= tx + SIDEBAR_W - 1 && my >= ty && my <= ty + r.h()
-                    && my >= startY && my <= barTop();
-            if (active) {
-                ctx.fill(tx, ty, tx + SIDEBAR_W - 1, ty + r.h(), C_TAB_ACTIVE);
-                ctx.fill(tx, ty, tx + 2, ty + r.h(), C_ACCENT);
-            } else if (hover) {
-                ctx.fill(tx, ty, tx + SIDEBAR_W - 1, ty + r.h(), C_TAB_HOVER);
-            }
-            drawText(ctx, font, Component.literal(r.label()),
-                    tx + 14, ty + (r.h() - font.lineHeight) / 2 + 1,
-                    active ? C_ACCENT : hover ? C_TEXT : C_TEXT_DIM);
-            if (r.tab() == Tab.ABOUT && PingWarning.active())
-                drawWarningMark(ctx, font, tx + 14 + font.width(r.label()) + 4, ty + (r.h() - ROW_H) / 2);
         }
         ctx.disableScissor();
 
-        if (maxScroll > 0) {
-            int barX = px + SIDEBAR_W - 3;
-            int barH = Math.max(16, (int) ((float) tabListVisibleH() / totalH * (barTop() - startY)));
-            int barY = startY + (int) ((float) tabScroll / maxScroll * (barTop() - startY - barH));
-            ctx.fill(barX, startY, barX + 2, barTop(), overlay(0x22));
-            ctx.fill(barX, barY, barX + 2, barY + barH, overlay(0x88));
+        drawSidebarScrollbar(ctx, px, startY, totalH, maxScroll);
+    }
+
+    private void drawSidebarScrollbar(GuiGraphicsExtractor ctx, int px, int startY, int totalH, int maxScroll) {
+        if (maxScroll <= 0) return;
+        int barX = px + SIDEBAR_W - 3;
+        int barH = Math.max(16, (int) ((float) tabListVisibleH() / totalH * (barTop() - startY)));
+        int barY = startY + (int) ((float) tabScroll / maxScroll * (barTop() - startY - barH));
+        ctx.fill(barX, startY, barX + 2, barTop(), overlay(0x22));
+        ctx.fill(barX, barY, barX + 2, barY + barH, overlay(0x88));
+    }
+
+    private void renderManagerTabs(GuiGraphicsExtractor ctx, int px, int py, int mx, int my) {
+        int startY = py + HEADER_H + 6;
+        int totalH = mgr.sideTotalH();
+        int maxScroll = Math.max(0, totalH - tabListVisibleH());
+        tabScroll = Mth.clamp(tabScroll, 0, maxScroll);
+        mgr.renderSidebar(ctx, this, px, SIDEBAR_W, startY, barTop(), tabScroll, mx, my);
+        drawSidebarScrollbar(ctx, px, startY, totalH, maxScroll);
+    }
+
+    private void renderTabRow(GuiGraphicsExtractor ctx, TabRow r, int px, int ty, int startY, boolean landed, int mx, int my) {
+        int tx = px;
+        if (r.isHeader()) {
+            boolean expanded = isCategoryExpanded(r.label());
+            boolean headerHover = landed && mx >= tx && mx <= tx + SIDEBAR_W - 1 && my >= ty && my <= ty + r.h()
+                    && my >= startY && my <= barTop();
+            String arrow = expanded ? "▼" : "▶";
+            drawText(ctx, font, Component.literal(arrow),
+                    tx + 10, ty + (r.h() - font.lineHeight) / 2 + 1, headerHover ? C_TEXT : C_TEXT_DIM);
+            drawText(ctx, font, Component.literal(r.label()),
+                    tx + 20, ty + (r.h() - font.lineHeight) / 2 + 1, headerHover ? C_TEXT : C_TEXT_DIM);
+            return;
         }
+
+        boolean active = r.tab() == currentTab && query.isEmpty();
+        boolean hover  = landed && !active && mx >= tx && mx <= tx + SIDEBAR_W - 1 && my >= ty && my <= ty + r.h()
+                && my >= startY && my <= barTop();
+        if (active) {
+            ctx.fill(tx, ty, tx + SIDEBAR_W - 1, ty + r.h(), C_TAB_ACTIVE);
+            ctx.fill(tx, ty, tx + 2, ty + r.h(), C_ACCENT);
+        } else if (hover) {
+            ctx.fill(tx, ty, tx + SIDEBAR_W - 1, ty + r.h(), C_TAB_HOVER);
+        }
+        drawText(ctx, font, Component.literal(r.label()),
+                tx + 14, ty + (r.h() - font.lineHeight) / 2 + 1,
+                active ? C_ACCENT : hover ? C_TEXT : C_TEXT_DIM);
+        if (r.tab() == Tab.ABOUT && PingWarning.active())
+            drawWarningMark(ctx, font, tx + 14 + font.width(r.label()) + 4, ty + (r.h() - ROW_H) / 2);
     }
 
     private void renderContent(GuiGraphicsExtractor ctx, int mx, int my) {
         int cx = cx(), cy = cy(), cw = cw(), ch = ch();
+
+        if (mgr != null) { renderManagerContent(ctx, cx, cy, cw, ch, mx, my); return; }
 
         if (outgoingRows != null && tabOutT < 1f) {
             renderOutgoingRows(ctx, cx, cy, cw, ch);
@@ -1000,6 +1150,7 @@ public class PhantomScreen extends Screen {
 
         for (int i = 0; i < rows.size(); i++) {
             RenderRow r = rows.get(i);
+            if (swap != Swap.NONE) break; // the dropdown guides would stay put while their rows fly
             if (!(r.node instanceof Group g)) continue;
             if (animOf(g) <= 0.002f) continue;
             int blockBot = r.y + r.h;
@@ -1034,6 +1185,12 @@ public class PhantomScreen extends Screen {
                 rowOffsetX = (1f - rowEase) * -TAB_IN_DIST;
                 rowAlpha   = smooth(rowT);
                 landed     = rowT >= 1f;
+            }
+            if (swap != Swap.NONE) {
+                float swapPresence = swapP(Math.max(topRows, 0));
+                rowOffsetX += swapDx(swapPresence, false);
+                rowAlpha   *= smooth(swapPresence);
+                landed     &= swapPresence >= 1f;
             }
 
             int rx = r.x;
@@ -1071,9 +1228,14 @@ public class PhantomScreen extends Screen {
         ctx.disableScissor();
 
         if ((hoverTooltip != null || hoverWarning != null) && openPicker() == null) {
-            drawTooltip(ctx, hoverTooltip, hoverWarning, mx, my);
+            pendingTip = hoverTooltip; pendingWarn = hoverWarning; pendingTipX = mx; pendingTipY = my;
         }
 
+        drawContentScrollbar(ctx, cx, cy, cw, ch, maxScroll, totalH, mx, my);
+    }
+
+    private void drawContentScrollbar(GuiGraphicsExtractor ctx, int cx, int cy, int cw, int ch,
+                                      int maxScroll, int totalH, int mx, int my) {
         sbMaxScroll = maxScroll;
         if (maxScroll > 0) {
             int sbX = cx + cw - 5;
@@ -1086,6 +1248,14 @@ public class PhantomScreen extends Screen {
             ctx.fill(sbX, sbThumbY, sbX + 3, sbThumbY + sbThumbH,
                     (draggingScroll || hov) ? 0xCCFFAA00 : 0x77AABBDD);
         }
+    }
+
+    private void renderManagerContent(GuiGraphicsExtractor ctx, int cx, int cy, int cw, int ch, int mx, int my) {
+        int totalH = mgr.contentHeight(query);
+        int maxScroll = Math.max(0, totalH - ch + PAD);
+        scroll = Mth.clamp(scroll, 0, maxScroll);
+        mgr.renderContent(ctx, this, cx, cy, cw, ch, scroll, query, mx, my);
+        drawContentScrollbar(ctx, cx, cy, cw, ch, maxScroll, totalH, mx, my);
     }
 
     private void renderOutgoingRows(GuiGraphicsExtractor ctx, int cx, int cy, int cw, int ch) {
@@ -1123,11 +1293,15 @@ public class PhantomScreen extends Screen {
 
     private static final int TOOLTIP_MAX_W = 200;
 
+    private String pendingTip, pendingWarn;
+    private int    pendingTipX, pendingTipY;
+
     private void drawTooltip(GuiGraphicsExtractor ctx, String text, int mx, int my) {
-        drawTooltip(ctx, text, null, mx, my);
+        drawTooltip(ctx, text, null, mx, my, px(), py(), px() + PANEL_W, py() + PANEL_H);
     }
 
-    private void drawTooltip(GuiGraphicsExtractor ctx, String text, String warning, int mx, int my) {
+    private void drawTooltip(GuiGraphicsExtractor ctx, String text, String warning, int mx, int my,
+                             int areaX0, int areaY0, int areaX1, int areaY1) {
         List<String> lines = text != null ? wrapTooltip(text, TOOLTIP_MAX_W) : List.of();
         List<String> warn = warning != null ? wrapWords(warning, TOOLTIP_MAX_W) : List.of();
         int lineH = font.lineHeight + 2;
@@ -1140,12 +1314,11 @@ public class PhantomScreen extends Screen {
         int textH = (lines.size() + warn.size() - 1) * lineH + gap + 7;
         int boxW = tw + 2 * padX;
         int boxH = textH + 2 * padY;
-        int bx = mx < px() + PANEL_W / 2 ? mx + 12 : mx - boxW - 12;
-        bx = Mth.clamp(bx, px() + 4, px() + PANEL_W - boxW - 4);
-        // the panel clips everything drawn inside it, so keep the box inside the panel instead of just the screen
-        int minY = py() + 2, maxY = py() + PANEL_H - boxH - 2;
+        int bx = mx < (areaX0 + areaX1) / 2 ? mx + 12 : mx - boxW - 12;
+        bx = Math.max(areaX0 + 4, Math.min(bx, areaX1 - boxW - 4));
+        int minY = areaY0 + 3, maxY = areaY1 - boxH - 3;
         int by = my - boxH - 3;
-        if (by < minY) by = my + 16;
+        if (by < minY) by = my + 16; // no room above the mouse: go below it
         by = Math.max(minY, Math.min(by, maxY));
 
         roundedFill(ctx, bx, by, bx + boxW, by + boxH, darkMode ? 0xEC0A0A0E : 0xF0FFFBEF, 4);
@@ -1221,10 +1394,16 @@ public class PhantomScreen extends Screen {
     }
 
     private static void drawChevron(GuiGraphicsExtractor ctx, int x, int cy, float open, int color) {
-        if (open > 0.5f) {
-            for (int i = 0; i < 4; i++) ctx.fill(x + i, cy - 2 + i, x + 7 - i, cy - 1 + i, color);
-        } else {
-            for (int i = 0; i < 4; i++) ctx.fill(x + 2 + i, cy - 3 + i, x + 3 + i, cy + 4 - i, color);
+        // The arrow is a stack of 1-unit rows; smoothing would soften each row's edges and leave bars between them.
+        boolean prevSmooth = GuiSmooth.pause();
+        try {
+            if (open > 0.5f) {
+                for (int i = 0; i < 4; i++) ctx.fill(x + i, cy - 2 + i, x + 7 - i, cy - 1 + i, color);
+            } else {
+                for (int i = 0; i < 4; i++) ctx.fill(x + 2 + i, cy - 3 + i, x + 3 + i, cy + 4 - i, color);
+            }
+        } finally {
+            GuiSmooth.end(prevSmooth);
         }
     }
 
@@ -1238,6 +1417,7 @@ public class PhantomScreen extends Screen {
     }
 
     @Override public void removed() {
+        TweakRow.stopPreviews();
         if (textInputOn) com.phantomaddons.utils.TextInputCompat.set(this, false);
         textInputOn = false;
         PhantomConfig.save();

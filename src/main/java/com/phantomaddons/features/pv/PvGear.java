@@ -36,6 +36,17 @@ public final class PvGear {
         return stack.isEmpty() ? "" : data(stack).getStringOr("id", "");
     }
 
+    private static final String FRAGGED_PREFIX = "STARRED_";
+
+    public static String baseId(ItemStack stack) {
+        String id = id(stack);
+        return id.startsWith(FRAGGED_PREFIX) ? id.substring(FRAGGED_PREFIX.length()) : id;
+    }
+
+    public static boolean isFragged(ItemStack stack) {
+        return id(stack).startsWith(FRAGGED_PREFIX);
+    }
+
     public static String reforge(ItemStack stack) {
         return data(stack).getStringOr("modifier", "").toLowerCase(Locale.ROOT);
     }
@@ -111,7 +122,7 @@ public final class PvGear {
     }
 
     public static int tierIndex(ItemStack stack, List<String> tiersBestFirst) {
-        String id = id(stack);
+        String id = baseId(stack);
         for (int i = 0; i < tiersBestFirst.size(); i++) if (id.startsWith(tiersBestFirst.get(i))) return i;
         return -1;
     }
@@ -143,7 +154,8 @@ public final class PvGear {
     public static List<ItemStack> bestByTier(List<ItemStack> items, List<String> tiersBestFirst, int max) {
         List<ItemStack> matches = new ArrayList<>();
         for (ItemStack s : items) if (tierIndex(s, tiersBestFirst) >= 0) matches.add(s);
-        matches.sort(Comparator.comparingInt(s -> tierIndex(s, tiersBestFirst)));
+        matches.sort(Comparator.comparingInt((ItemStack s) -> tierIndex(s, tiersBestFirst))
+                .thenComparingInt(s -> isFragged(s) ? 0 : 1));
         if (matches.isEmpty()) return matches;
         int top = tierIndex(matches.get(0), tiersBestFirst);
         List<ItemStack> out = new ArrayList<>();

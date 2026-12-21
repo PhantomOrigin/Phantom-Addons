@@ -28,8 +28,10 @@ public final class UpdateChecker {
     /*private static final String MC_VERSION_TAG = "26.1.x";
     *///?} else if <26.3 {
     private static final String MC_VERSION_TAG = "26.2.x";
-    //?} else {
+    //?} else if <26.4 {
     /*private static final String MC_VERSION_TAG = "26.3.x";
+    *///?} else {
+    /*private static final String MC_VERSION_TAG = "26.4.x";
     *///?}
     private static final String SUFFIX_FULL     = "full";
     private static final String SUFFIX_NOAUTO   = "full-noautoupdate";
@@ -74,10 +76,6 @@ public final class UpdateChecker {
         });
     }
 
-    /**
-     * Whether the player chose to skip the available update. Skipping a version stays quiet until a newer one comes
-     * out. An update that has already been downloaded is never skipped, since it installs on the next restart.
-     */
     public static boolean isSkipped() {
         String skipped = PhantomConfig.getSkippedUpdateVersion();
         return state == State.UPDATE_AVAILABLE && latestVersion != null && !skipped.isEmpty()

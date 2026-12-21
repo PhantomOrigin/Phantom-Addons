@@ -18,14 +18,21 @@ public record SmoothFillRenderState(Matrix3x2fc pose, int x0, int y0, int x1, in
     private static final Identifier WHITE = Identifier.fromNamespaceAndPath("phantomaddons", "textures/gui/white.png");
 
     public static GuiElementRenderState from(ColoredRectangleRenderState r) {
-        if (r.pipeline() != RenderPipelines.GUI || r.x1() <= r.x0() || r.y1() <= r.y0()) return r;
-        return new SmoothFillRenderState(r.pose(), r.x0(), r.y0(), r.x1(), r.y1(), r.col1(), r.col2(),
+        //? if <26.4 {
+        if (r.pipeline() != RenderPipelines.GUI) return r;
+        //?} else {
+        /*if (r.pipeline() != GuiPipeline.DEFAULT) return r;
+        *///?}
+        int lx = Math.min(r.x0(), r.x1()), hx = Math.max(r.x0(), r.x1());
+        int ly = Math.min(r.y0(), r.y1()), hy = Math.max(r.y0(), r.y1());
+        if (hx <= lx || hy <= ly) return r;
+        boolean flipY = r.y0() > r.y1();
+        return new SmoothFillRenderState(r.pose(), lx, ly, hx, hy, flipY ? r.col2() : r.col1(), flipY ? r.col1() : r.col2(),
                 r.scissorArea(), r.bounds());
     }
 
     @Override
     public void buildVertices(VertexConsumer vc) {
-        // one GUI unit in this element's own units; GUI units are whole screen pixels
         float ex = 1f / Math.max(1e-4f, Math.abs(pose.m00()));
         float ey = 1f / Math.max(1e-4f, Math.abs(pose.m11()));
         float w = x1 - x0, h = y1 - y0;
@@ -37,13 +44,21 @@ public record SmoothFillRenderState(Matrix3x2fc pose, int x0, int y0, int x1, in
     }
 
     @Override
+    //? if <26.4 {
     public RenderPipeline pipeline() {
+    //?} else {
+    /*public GuiPipeline pipeline() {
+    *///?}
         return SmoothPipelines.FILL;
     }
 
     @Override
     public TextureSetup textureSetup() {
         var white = Minecraft.getInstance().getTextureManager().getTexture(WHITE);
+        //? if <26.4 {
         return TextureSetup.singleTexture(white.getTextureView(), white.getSampler());
+        //?} else {
+        /*return TextureSetup.singleTexture(white.textureView(), white.sampler());
+        *///?}
     }
 }

@@ -44,6 +44,7 @@ public class LavaRenderHandler implements FluidRenderHandler {
     }
 
     private static FluidState toWaterState(FluidState lavaState) {
+        //? if <26.4 {
         boolean falling = lavaState.getValueOrElse(FlowingFluid.FALLING, false);
 
         if (lavaState.isSource()) {
@@ -51,5 +52,10 @@ public class LavaRenderHandler implements FluidRenderHandler {
         }
 
         return Fluids.WATER.getFlowing(lavaState.getAmount(), falling);
+        //?} else {
+        /*return Fluids.WATER.defaultFluidState()
+                .setValue(FlowingFluid.LEVEL, lavaState.getValue(FlowingFluid.LEVEL))
+                .setValue(FlowingFluid.SOURCE, lavaState.getValue(FlowingFluid.SOURCE));
+        *///?}
     }
 }

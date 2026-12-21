@@ -222,6 +222,15 @@ public final class ChestTracker {
     public static boolean isPendingPc()     { return pendingPcMessage; }
     public static void clearPendingPc()     { pendingPcMessage = false; }
 
+    public static void resetCounter() {
+        total   = 0;
+        success = 0;
+        fail    = 0;
+        pendingPcMessage = false;
+        lastChestOpenMs  = 0;
+        save();
+    }
+
     public static void reset() {
         total   = 0;
         success = 0;

@@ -44,11 +44,18 @@ public class UseItemMixin {
             return;
         }
 
+        if (stack.is(net.minecraft.world.item.Items.FISHING_ROD) && hand == InteractionHand.MAIN_HAND) {
+            com.phantomaddons.logging.SupplyInteractionLogger.onRodUse(player);
+        }
+
         if (stack.is(net.minecraft.world.item.Items.FISHING_ROD) && hand == InteractionHand.MAIN_HAND
                 && !hasAbilityFlay(stack) && !isLegacyNonFunctionalRod(stack)) {
             if (com.phantomaddons.features.miscskyblock.PredictedBobber.isActive()) {
+                com.phantomaddons.features.supplies.SupplyPullPredictor.onPull(player,
+                        com.phantomaddons.features.miscskyblock.PredictedBobber.getGhostPosition());
                 com.phantomaddons.features.miscskyblock.PredictedBobber.onRetrieve();
             } else {
+                com.phantomaddons.features.supplies.SupplyPullPredictor.onCast();
                 com.phantomaddons.features.miscskyblock.PredictedBobber.onCast(player);
             }
         }
@@ -104,6 +111,7 @@ public class UseItemMixin {
             CallbackInfoReturnable<InteractionResult> cir) {
         if (cir.getReturnValue() == InteractionResult.FAIL) return;
         com.phantomaddons.features.abilities.AbilityCooldowns.onUse(player, hand);
+        com.phantomaddons.features.misckuudra.FireVeilOverlay.onUse(player, hand);
     }
 
     private static boolean hasAbilityFlay(ItemStack stack) {

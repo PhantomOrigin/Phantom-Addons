@@ -11,12 +11,12 @@
     "ContainerScreenMixin",
     "TitleMixin",
     "FontDrawMixin",
-    "ClientWorldExplosionMixin",
     "HeldItemRendererMixin",
     "HandledScreenMixin",
     "AbstractRecipeBookScreenMixin",
     "LivingEntitySwingMixin",
     "ServerTickMixin",
+    "KuudraHealthPacketMixin",
     "PongMixin",
     "ItemRendererScaleMixin",
     "PlayerInventoryAccessor",
@@ -32,6 +32,7 @@
     "FishingHookRendererMixin",
     "EntityScaleMixin",
     "KuudraScaleMixin",
+    "SupplyPullRenderMixin",
     "EntityFireMixin",
     "ScreenHudMixin",
     "ChatCardMixin",
@@ -45,7 +46,10 @@
     "PvModelArmsMixin",
     "GuiFadeMixin",
     "GuiSmoothMixin",
-    "RenderPipelinesAccessor"
+    "RenderPipelinesAccessor",
+    "SoundEngineMixin",
+    "ParticleEngineMixin",
+    "SingleQuadParticleMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -35,11 +35,7 @@ final class PvShardText {
     private static final Map<String, String> SEARCH = new ConcurrentHashMap<>();
     private static final Set<String> HOVER_REQUESTED = ConcurrentHashMap.newKeySet();
 
-    private static final ExecutorService POOL = Executors.newFixedThreadPool(6, r -> {
-        Thread t = new Thread(r, "PhantomAddons-ShardText");
-        t.setDaemon(true);
-        return t;
-    });
+    private static final ExecutorService POOL = Executors.newFixedThreadPool(6, PvItems.daemon("PhantomAddons-ShardText"));
 
     private static final long DISK_MAX_AGE_MS = 7L * 24 * 60 * 60 * 1000;
     private static final long RETRY_MS = 30_000L;

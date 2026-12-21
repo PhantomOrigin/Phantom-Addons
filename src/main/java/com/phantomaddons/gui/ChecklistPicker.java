@@ -69,9 +69,14 @@ abstract class ChecklistPicker<T> extends Popup {
     }
 
     private static void chevron(GuiGraphicsExtractor ctx, int x, int cy, boolean up, int color) {
-        for (int i = 0; i < 4; i++) {
-            if (up) ctx.fill(x + i, cy + 1 - i, x + 7 - i, cy + 2 - i, color);
-            else    ctx.fill(x + i, cy - 2 + i, x + 7 - i, cy - 1 + i, color);
+        boolean prevSmooth = GuiSmooth.pause();
+        try {
+            for (int i = 0; i < 4; i++) {
+                if (up) ctx.fill(x + i, cy + 1 - i, x + 7 - i, cy + 2 - i, color);
+                else    ctx.fill(x + i, cy - 2 + i, x + 7 - i, cy - 1 + i, color);
+            }
+        } finally {
+            GuiSmooth.end(prevSmooth);
         }
     }
 

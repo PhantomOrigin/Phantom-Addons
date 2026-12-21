@@ -6,6 +6,7 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
+import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
@@ -90,15 +91,27 @@ public final class KuudraDirectionHud {
             matrices.translate(cx, cy);
             matrices.scale(scale, scale);
 
-            int textWidth = mc.font.width(d);
+            Component text = Component.literal(d);
+            if (PhantomConfig.isDirectionHudBold()) text = text.copy().withStyle(ChatFormatting.BOLD);
+            int textWidth = mc.font.width(text);
             drawContext.text(
                     mc.font,
-                    Component.literal(d),
+                    text,
                     -textWidth / 2, 0,
-                    0xFFFFFFFF, true);
+                    0xFF000000 | colourFor(d), true);
 
             matrices.popMatrix();
         });
+    }
+
+    private static int colourFor(String d) {
+        if (!PhantomConfig.isDirectionHudPerColour()) return PhantomConfig.getDirectionHudColor();
+        return switch (d) {
+            case "RIGHT!" -> PhantomConfig.getDirectionColRight();
+            case "LEFT!"  -> PhantomConfig.getDirectionColLeft();
+            case "FRONT!" -> PhantomConfig.getDirectionColFront();
+            default       -> PhantomConfig.getDirectionColBack();
+        };
     }
 
     public static void reset() {

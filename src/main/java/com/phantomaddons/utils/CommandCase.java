@@ -18,7 +18,7 @@ public final class CommandCase {
 
     private static final Set<String> OWN_ROOTS = Set.of(
             "pa", "phantom", "phaselog", "giantlog", "kuudrastationarylog", "phantomdebug",
-            "pv", "pvcard", "kuudra", "t1", "t2", "t3", "t4", "t5");
+            "sounds", "particles", "pv", "pvcard", "kuudra", "t1", "t2", "t3", "t4", "t5");
 
     private CommandCase() {}
 

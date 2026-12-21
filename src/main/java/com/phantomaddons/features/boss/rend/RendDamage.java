@@ -5,6 +5,7 @@ import com.phantomaddons.PhantomConfig;
 import com.phantomaddons.phase.KuudraPhaseTracker;
 import com.phantomaddons.phase.KuudraPhaseTracker.Phase;
 import com.phantomaddons.utils.KuudraTierDetector;
+import com.phantomaddons.utils.ServerTicks;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -29,6 +30,15 @@ public final class RendDamage {
     private static int  lastHp       = -1;
     private static long phaseStartMs = -1L;
 
+    private static final long SETTLE_MS = 250;
+    private static boolean settled     = false;
+    private static long    stableSince = 0L;
+
+    private static int     pendingDiff     = 0;
+    private static long    pendingTick     = -1L;
+    private static long    pendingFirstMs  = 0L;
+    private static boolean pendingApprox   = false;
+
     private record DiffInfo(int diff, long damage, long elapsed) {}
 
     private RendDamage() {}
@@ -36,17 +46,22 @@ public final class RendDamage {
     public static void onKillPhaseStart() {
         if (phaseStartMs >= 0) return;
         lastHp       = -1;
+        settled      = false;
         phaseStartMs = System.currentTimeMillis();
     }
 
     public static void onBossPhaseStart() {
         lastHp       = -1;
+        settled      = false;
         phaseStartMs = System.currentTimeMillis();
     }
 
     public static void reset() {
         lastHp       = -1;
+        settled      = false;
         phaseStartMs = -1L;
+        pendingDiff  = 0;
+        pendingTick  = -1L;
     }
 
     public static void register() {
@@ -56,9 +71,10 @@ public final class RendDamage {
             if (KuudraTierDetector.getTier() != 5) return;
 
             long now = System.currentTimeMillis();
-            DiffInfo detected = detectDiff(client, now);
-            if (detected != null) onDiffDetected(detected, now);
+            flushPending(now);
+            sample(findKuudra(client), now, true);
         });
+        ServerTicks.addListener(() -> flushPending(System.currentTimeMillis()));
 
         ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> reset());
 
@@ -66,16 +82,65 @@ public final class RendDamage {
         ClientReceiveMessageEvents.CHAT.register((text, signed, sender, params, ts) -> onKuudraDownMessage(text.getString()));
     }
 
-    private static void onDiffDetected(DiffInfo detected, long now) {
+    public static void onEntityData(int entityId) {
+        if (!PhantomConfig.isRendDamageEnabled()) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level == null || mc.player == null) return;
+        if (!(mc.level.getEntity(entityId) instanceof AbstractCubeMob slime) || slime.getSize() != 30) return;
+        if (KuudraTierDetector.getTier() != 5) return;
+
+        AbstractCubeMob kuudra = findKuudra(mc);
+        if (kuudra == null || kuudra.getId() != entityId) return;
+        sample(kuudra, System.currentTimeMillis(), false);
+    }
+
+    private static final long MERGE_MS = 30;
+
+    private static void addDrop(int diff, long now, boolean approximate) {
+        long tick = ServerTicks.count();
+        if (pendingDiff > 0 && now - pendingFirstMs > MERGE_MS) flushPending(now, true);
+        if (pendingDiff == 0) {
+            pendingTick    = tick;
+            pendingFirstMs = now;
+            pendingApprox  = approximate;
+        } else {
+            pendingApprox |= approximate;
+        }
+        pendingDiff += diff;
+    }
+
+    private static void flushPending(long now) {
+        flushPending(now, false);
+    }
+
+    private static void flushPending(long now, boolean force) {
+        if (pendingDiff <= 0) return;
+        if (!force && now - pendingFirstMs <= MERGE_MS) return;
+
+        int diff = pendingDiff;
+        long tick = pendingTick, firstMs = pendingFirstMs;
+        boolean approximate = pendingApprox;
+        pendingDiff = 0;
+        pendingTick = -1L;
+        if (diff < MIN_PULL_DIFF) return;
+
+        long damage = (long) diff * HP_MULTIPLIER;
+        long pingAdjustMs = com.phantomaddons.utils.PingSource.get();
+        long elapsed = phaseStartMs >= 0 ? Math.max(0L, firstMs - phaseStartMs - pingAdjustMs) : 0;
+        onDiffDetected(new DiffInfo(diff, damage, elapsed), firstMs, tick, approximate);
+    }
+
+    private static void onDiffDetected(DiffInfo detected, long now, long tick, boolean approximate) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
 
-        PhantomAddons.LOGGER.info("[RendPull] diff detected (diff={}, damage={}) at t={}", detected.diff(), detected.damage(), now);
+        PhantomAddons.LOGGER.info("[RendPull] diff detected (diff={}, damage={}) at t={}, server tick {}{}",
+                detected.diff(), detected.damage(), now, tick, approximate ? " (approximate)" : "");
         if (!PhantomConfig.isRendPullAttributionEnabled()) {
             sendMessage(mc, detected, List.of());
             return;
         }
-        RendPullAttribution.onDamage(now, names -> {
+        RendPullAttribution.onDamage(now, tick, approximate, detected.diff(), names -> {
             Minecraft current = Minecraft.getInstance();
             if (current.player == null) return;
             PhantomAddons.LOGGER.info("[RendPull] hit at t={} credited to {}", now, names);
@@ -93,31 +158,53 @@ public final class RendDamage {
         if (!(msg.contains("KUUDRA DOWN") || msg.contains("DEFEAT KUUDRA")
                 || msg.contains("KUUDRA HAS BEEN DEFEATED"))) return;
 
+        sendFinalDrop(msg);
+    }
+
+    public static void onFightEnd() {
+        if (PhantomConfig.isRendDamageEnabled() && KuudraTierDetector.getTier() == 5) {
+            flushPending(System.currentTimeMillis(), true);
+            sendFinalDrop("end phase");
+        }
+        reset();
+    }
+
+    private static void sendFinalDrop(String source) {
+        if (lastHp <= 0) return;
         int diff = lastHp;
         lastHp = -1;
         if (diff < MIN_PULL_DIFF) return;
 
         long now = System.currentTimeMillis();
+        long sinceSwing = now - RendPullAttribution.lastPullSwingMs();
+        if (sinceSwing > 2500) {
+            PhantomAddons.LOGGER.info("[RendPull] Kuudra defeated with {} health left, but nobody pulled in the last {}ms — not showing a final pull", diff, sinceSwing);
+            return;
+        }
         long damage = (long) diff * HP_MULTIPLIER;
         long pingAdjustMs = com.phantomaddons.utils.PingSource.get();
         long elapsed = phaseStartMs >= 0 ? Math.max(0L, now - phaseStartMs - pingAdjustMs) : 0;
 
-        PhantomAddons.LOGGER.info("[RendPull] Kuudra defeated — synthesizing final diff from lastHp={} (chat: \"{}\")", diff, msg);
-        onDiffDetected(new DiffInfo(diff, damage, elapsed), now);
+        PhantomAddons.LOGGER.info("[RendPull] Kuudra defeated — synthesizing final diff from lastHp={} ({})", diff, source);
+        onDiffDetected(new DiffInfo(diff, damage, elapsed), now, ServerTicks.count(), true);
     }
 
-    private static DiffInfo detectDiff(Minecraft mc, long now) {
+    private static void sample(AbstractCubeMob kuudra, long now, boolean approximate) {
         Phase phase = KuudraPhaseTracker.getPhase();
         if (phase == Phase.SUPPLIES || phase == Phase.BUILD
-                || phase == Phase.EATEN || phase == Phase.SKIP
-                || phase == Phase.END || phase == Phase.NONE) return null;
+                || phase == Phase.EATEN || phase == Phase.STUN || phase == Phase.DPS
+                || phase == Phase.SKIP || phase == Phase.END || phase == Phase.NONE) return;
 
-        AbstractCubeMob kuudra = findKuudra(mc);
-        if (kuudra == null) return null;
+        if (kuudra == null) return;
 
         int hp = Math.min(Math.max((int) kuudra.getHealth(), 0), KUUDRA_MAX_HP);
 
-        if (lastHp < 0) { lastHp = hp; return null; }
+        if (lastHp < 0) { lastHp = hp; stableSince = now; return; }
+        if (!settled) {
+            if (hp != lastHp) { lastHp = hp; stableSince = now; return; }
+            if (now - stableSince < SETTLE_MS) return;
+            settled = true;
+        }
 
         int diff = lastHp - hp;
         lastHp = hp;
@@ -125,14 +212,7 @@ public final class RendDamage {
         if (hp <= 0) {
             lastHp = -1;
         }
-        if (diff < MIN_PULL_DIFF) return null;
-
-        long damage = (long) diff * HP_MULTIPLIER;
-        long pingAdjustMs = com.phantomaddons.utils.PingSource.get();
-        long elapsed = phaseStartMs >= 0
-                ? Math.max(0L, now - phaseStartMs - pingAdjustMs)
-                : 0;
-        return new DiffInfo(diff, damage, elapsed);
+        if (diff > 0) addDrop(diff, now, approximate);
     }
 
     private static void sendMessage(Minecraft mc, DiffInfo info, List<String> names) {

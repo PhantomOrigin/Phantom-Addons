@@ -70,9 +70,9 @@ public class PhantomConfig {
 
     private static Data freshState() {
         Data d = new Data();
-        d.dpsValue                = 40;
+        d.dpsValue                = 24;
         d.stunPreviewLeftEnabled  = false;
-        d.stunPreviewRightEnabled = false;
+        d.stunPreviewRightEnabled = true;
         d.stunPreviewBackEnabled  = false;
         d.loadoutsEnabled         = false;
         d.splitPbs        = defaultPbs();
@@ -204,11 +204,6 @@ public class PhantomConfig {
     public static boolean isMiddleClickShopGuiEnabled() { return cfg.middleClickShopGuiEnabled; }
     public static int     getShopMainKey()            { return cfg.shopMainKey; }
     public static int     getShopCannonKey()          { return cfg.shopCannonKey; }
-    public static boolean isExplosionFilterEnabled()  { return cfg.explosionFilterEnabled; }
-    public static float   getExplosionHideRadius()    { return cfg.explosionHideRadius * 50f; }
-    public static float   getExplosionHideRadiusRaw() { return cfg.explosionHideRadius; }
-    public static float   getExplosionSizeMultiplier(){ return cfg.explosionSizeMultiplier * 3.0f; }
-    public static float   getExplosionSizeRaw()       { return cfg.explosionSizeMultiplier; }
     public static boolean isChestAnnouncerEnabled()   { return cfg.chestAnnouncerEnabled; }
 
     public static boolean isAutoKickEnabled()     { return RemoteFeatureGate.isEnabled() && cfg.autoKickEnabled; }
@@ -295,8 +290,6 @@ public class PhantomConfig {
     public static boolean isDonatorNamesEnabled()   { return cfg.donatorNamesEnabled; }
     public static void setDonatorNamesEnabled(boolean v) { cfg.donatorNamesEnabled = v; save(); }
     public static boolean  isUiTransparencyEnabled() { return cfg.uiTransparencyEnabled; }
-    public static boolean  isUiSmoothScaling()       { return cfg.uiSmoothScaling; }
-    public static void setUiSmoothScaling(boolean v) { cfg.uiSmoothScaling = v; save(); }
     public static boolean isAutoSprintEnabled()       { return cfg.autoSprintEnabled; }
     public static boolean isSlotBindsEnabled()        { return cfg.slotBindsEnabled; }
     public static int     getSlotBindSetKey()          { return cfg.slotBindSetKey; }
@@ -379,6 +372,8 @@ public class PhantomConfig {
     public static boolean        isBlockSlot9Enabled()     { return cfg.blockSlot9Enabled; }
     public static boolean        isBlockAtomsplitEnabled() { return cfg.blockAtomsplitEnabled; }
     public static boolean        isIchorRadiusEnabled()    { return cfg.ichorRadiusEnabled; }
+    public static boolean        isFireVeilOverlayEnabled() { return cfg.fireVeilOverlayEnabled; }
+    public static int            getFireVeilOverlayColor() { return cfg.fireVeilOverlayColor; }
     public static boolean        isRightPeakBlockHighlightEnabled() { return cfg.rightPeakBlockHighlightEnabled; }
     public static boolean        isStunPreviewEnabled()           { return cfg.stunPreviewEnabled; }
     public static boolean        isStunPreviewLeftEnabled()       { return cfg.stunPreviewLeftEnabled; }
@@ -416,7 +411,6 @@ public class PhantomConfig {
     public static boolean        isAnnounceFreshEnabled()          { return cfg.announceFreshEnabled; }
     public static boolean        isSupplyHitboxEnabled()           { return cfg.supplyHitboxEnabled; }
     public static boolean        isSupplyRodRadiusEnabled()        { return cfg.supplyRodRadiusEnabled; }
-    public static boolean        isSupplyPearlHitboxEnabled()      { return cfg.supplyPearlHitboxEnabled; }
     public static boolean        isPearlRefillEnabled()            { return cfg.pearlRefillEnabled; }
     public static boolean        isPearlRefillOutsideKuudraEnabled() { return cfg.pearlRefillOutsideKuudraEnabled; }
     public static boolean        isPearlRefillDungeonsEnabled()    { return cfg.pearlRefillDungeonsEnabled; }
@@ -426,6 +420,10 @@ public class PhantomConfig {
     public static boolean        isPreventPlacingWeaponsEnabled()          { return cfg.preventPlacingWeaponsEnabled; }
     public static boolean        isBlockBossPhaseJumpEnabled()             { return cfg.blockBossPhaseJumpEnabled; }
     public static boolean        isBlockCloseItemEnabled()                 { return cfg.blockCloseItemEnabled; }
+    public static boolean        isSoundHelperEnabled()                    { return cfg.soundHelperEnabled; }
+    public static void           setSoundHelperEnabled(boolean v)          { cfg.soundHelperEnabled = v;                    save(); }
+    public static boolean        isParticleHelperEnabled()                 { return cfg.particleHelperEnabled; }
+    public static void           setParticleHelperEnabled(boolean v)       { cfg.particleHelperEnabled = v;                 save(); }
     public static boolean        isSupplyGiantHitboxEnabled()              { return cfg.supplyGiantHitboxEnabled; }
     public static boolean        isGiantHitboxEnabled()                    { return cfg.giantHitboxEnabled; }
     public static boolean        isTentacleGrabWarningEnabled()            { return cfg.tentacleGrabWarningEnabled; }
@@ -598,9 +596,6 @@ public class PhantomConfig {
     public static void setMiddleClickShopGuiEnabled(boolean v) { cfg.middleClickShopGuiEnabled = v; save(); }
     public static void setShopMainKey(int v)                { cfg.shopMainKey = v;              save(); }
     public static void setShopCannonKey(int v)              { cfg.shopCannonKey = v;            save(); }
-    public static void setExplosionFilterEnabled(boolean v) { cfg.explosionFilterEnabled = v;   save(); }
-    public static void setExplosionHideRadius(float v)      { cfg.explosionHideRadius = clamp01(v); save(); }
-    public static void setExplosionSizeMultiplier(float v)  { cfg.explosionSizeMultiplier = clamp01(v); save(); }
     public static void setChestAnnouncerEnabled(boolean v)  { cfg.chestAnnouncerEnabled = v;   save(); }
 
     public static void setAutoKickEnabled(boolean v)   { if (RemoteFeatureGate.isEnabled()) { cfg.autoKickEnabled = v; save(); } }
@@ -687,6 +682,8 @@ public class PhantomConfig {
     public static void setBlockSlot9Enabled(boolean v)       { cfg.blockSlot9Enabled = v;        save(); }
     public static void setBlockAtomsplitEnabled(boolean v)   { cfg.blockAtomsplitEnabled = v;    save(); }
     public static void setIchorRadiusEnabled(boolean v)      { cfg.ichorRadiusEnabled = v;       save(); }
+    public static void setFireVeilOverlayEnabled(boolean v)  { cfg.fireVeilOverlayEnabled = v;   save(); }
+    public static void setFireVeilOverlayColor(int v)        { cfg.fireVeilOverlayColor = v & 0xFFFFFF; save(); }
     public static void setRightPeakBlockHighlightEnabled(boolean v) { cfg.rightPeakBlockHighlightEnabled = v; save(); }
     public static void setStunPreviewEnabled(boolean v)          { cfg.stunPreviewEnabled = v;            save(); }
     public static void setStunPreviewLeftEnabled(boolean v)      { cfg.stunPreviewLeftEnabled = v;         save(); }
@@ -724,7 +721,6 @@ public class PhantomConfig {
     public static void setAnnounceFreshEnabled(boolean v)            { cfg.announceFreshEnabled = v;                save(); }
     public static void setSupplyHitboxEnabled(boolean v)             { cfg.supplyHitboxEnabled = v;                 save(); }
     public static void setSupplyRodRadiusEnabled(boolean v)          { cfg.supplyRodRadiusEnabled = v;              save(); }
-    public static void setSupplyPearlHitboxEnabled(boolean v)        { cfg.supplyPearlHitboxEnabled = v;            save(); }
     public static void setPearlRefillEnabled(boolean v)              { cfg.pearlRefillEnabled = v;                  save(); }
     public static void setPearlRefillOutsideKuudraEnabled(boolean v) { cfg.pearlRefillOutsideKuudraEnabled = v;     save(); }
     public static void setPearlRefillDungeonsEnabled(boolean v)      { cfg.pearlRefillDungeonsEnabled = v;          save(); }
@@ -751,6 +747,20 @@ public class PhantomConfig {
     public static float getDirectionHudX()     { return cfg.directionHudX; }
     public static float getDirectionHudY()     { return cfg.directionHudY; }
     public static float getDirectionHudScale() { return cfg.directionHudScale; }
+    public static int   getDirectionHudColor()      { return cfg.directionHudColor; }
+    public static boolean isDirectionHudBold()      { return cfg.directionHudBold; }
+    public static boolean isDirectionHudPerColour() { return cfg.directionHudPerColour; }
+    public static int   getDirectionColRight()      { return cfg.directionColRight; }
+    public static int   getDirectionColLeft()       { return cfg.directionColLeft; }
+    public static int   getDirectionColFront()      { return cfg.directionColFront; }
+    public static int   getDirectionColBack()       { return cfg.directionColBack; }
+    public static void setDirectionHudColor(int v)          { cfg.directionHudColor = v & 0xFFFFFF; save(); }
+    public static void setDirectionHudBold(boolean v)       { cfg.directionHudBold = v; save(); }
+    public static void setDirectionHudPerColour(boolean v)  { cfg.directionHudPerColour = v; save(); }
+    public static void setDirectionColRight(int v)          { cfg.directionColRight = v & 0xFFFFFF; save(); }
+    public static void setDirectionColLeft(int v)           { cfg.directionColLeft  = v & 0xFFFFFF; save(); }
+    public static void setDirectionColFront(int v)          { cfg.directionColFront = v & 0xFFFFFF; save(); }
+    public static void setDirectionColBack(int v)           { cfg.directionColBack  = v & 0xFFFFFF; save(); }
     public static float getSplitHudX()         { return cfg.splitHudX; }
     public static float getSplitHudY()         { return cfg.splitHudY; }
     public static float getSplitHudScale()     { return cfg.splitHudScale; }
@@ -870,6 +880,13 @@ public class PhantomConfig {
     public static void setLavaBobberFixEnabled(boolean v)      { cfg.lavaBobberFixEnabled = v; save(); }
     public static boolean isLegacyRodPhysicsEnabled()          { return cfg.legacyRodPhysicsEnabled; }
     public static void setLegacyRodPhysicsEnabled(boolean v)   { cfg.legacyRodPhysicsEnabled = v; save(); }
+    public static boolean isSupplyPullPredictionEnabled()      { return cfg.supplyPullPredictionEnabled; }
+    public static void setSupplyPullPredictionEnabled(boolean v) { cfg.supplyPullPredictionEnabled = v; save(); }
+    public static boolean isSupplyPullPredictMovementEnabled() { return cfg.supplyPullPredictMovement; }
+    public static void setSupplyPullPredictMovementEnabled(boolean v) { cfg.supplyPullPredictMovement = v; save(); }
+    public static int  getSupplyStrongarm()                    { return Math.max(0, Math.min(2, cfg.supplyStrongarm)); }
+    public static void setSupplyStrongarm(int v)               { cfg.supplyStrongarm = Math.max(0, Math.min(2, v)); save(); }
+    public static float getSupplyStrongarmBonusPercent()       { return switch (getSupplyStrongarm()) { case 1 -> 10f; case 2 -> 25f; default -> 0f; }; }
     public static boolean isHideDamageTitleEnabled()           { return cfg.hideDamageTitleEnabled; }
     public static void setHideDamageTitleEnabled(boolean v)    { cfg.hideDamageTitleEnabled = v; save(); }
     public static boolean isHideDeadEntitiesEnabled()          { return cfg.hideDeadEntitiesEnabled; }
@@ -1004,8 +1021,6 @@ public class PhantomConfig {
             d.dpsRefillAmount         = Math.max(4, d.dpsRefillAmount);
             d.autoGfsDisableHpPercent = d.autoGfsDisableHpPercent >= 25 ? Math.min(100, d.autoGfsDisableHpPercent) : 40;
             d.lavaOpacity             = clamp01(d.lavaOpacity);
-            d.explosionHideRadius     = clamp01(d.explosionHideRadius);
-            d.explosionSizeMultiplier = clamp01(d.explosionSizeMultiplier);
             d.uiGuiScale = d.uiGuiScale <= 0f ? 1.0f : Math.max(0.6f, Math.min(1.8f, d.uiGuiScale));
             // Before there was a content size, the menu size grew the window but not what was in it.
             // Undoing the menu size on the contents keeps an existing menu looking as it did.
@@ -1051,6 +1066,12 @@ public class PhantomConfig {
             d.tentacleGrabWarningMinConfidence = clamp01(d.tentacleGrabWarningMinConfidence);
             d.giantHitboxColor             &= 0xFFFFFF;
             d.kuudraHighlightColor         &= 0xFFFFFF;
+            d.fireVeilOverlayColor         &= 0xFFFFFF;
+            d.directionHudColor            &= 0xFFFFFF;
+            d.directionColRight            &= 0xFFFFFF;
+            d.directionColLeft             &= 0xFFFFFF;
+            d.directionColFront            &= 0xFFFFFF;
+            d.directionColBack             &= 0xFFFFFF;
             d.boneTimingAssistOffset       = Math.clamp(d.boneTimingAssistOffset, -3.0f, 1.0f);
             d.boneTimingHitboxOutlineColor &= 0xFFFFFF;
 
@@ -1097,6 +1118,13 @@ public class PhantomConfig {
                 notificationSounds.clear();
                 notificationSounds.putAll(d.notificationSounds);
             }
+            soundTweaks.clear();
+            if (d.soundTweaks != null) soundTweaks.putAll(d.soundTweaks);
+            particleTweaks.clear();
+            if (d.particleTweaks != null) particleTweaks.putAll(d.particleTweaks);
+            migrateExplosionHider(d);
+            refreshTweakFlags();
+            if (migratedExplosionHider) { migratedExplosionHider = false; save(); } // drops the old keys from the file
 
         } catch (IOException e) { PhantomAddons.LOGGER.error("Failed to load config", e); }
     }
@@ -1123,6 +1151,8 @@ public class PhantomConfig {
         d.itemCategorySettings = ItemCustomization.serialiseBuiltin();
         d.itemCustomCategories = ItemCustomization.serialiseCustom();
         d.notificationSounds   = new LinkedHashMap<>(notificationSounds);
+        d.soundTweaks          = prunedTweaks(soundTweaks);
+        d.particleTweaks       = prunedTweaks(particleTweaks);
         d.abilities            = GSON.fromJson(GSON.toJson(cfg.abilities), com.phantomaddons.features.abilities.AbilitySettings.class);
 
         pendingWrite = d;
@@ -1247,6 +1277,143 @@ public class PhantomConfig {
     private static final LinkedHashMap<String, NotificationSound> notificationSounds
             = new LinkedHashMap<>();
 
+    // ── Sound / particle managers ─────────────────────────────────────────────
+
+    public static class TweakEntry {
+        public boolean enabled = false;
+        public float   value   = 100f;
+        public boolean opacityEnabled = false; // particles only
+        public float   opacity = 100f;
+        public float   rangeMin = 0f, rangeMax = 50f; // particles only: blocks from the player; max 50 = no limit
+        public boolean disabled = false; // muted / hidden entirely, whatever the percentage says
+        public TweakEntry() {}
+    }
+
+    public static final float SOUND_TWEAK_MAX    = 200f;
+    public static final float PARTICLE_TWEAK_MAX = 500f;
+
+    private static final java.util.concurrent.ConcurrentHashMap<String, TweakEntry> soundTweaks    = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<String, TweakEntry> particleTweaks = new java.util.concurrent.ConcurrentHashMap<>();
+
+    private static LinkedHashMap<String, TweakEntry> prunedTweaks(Map<String, TweakEntry> src) {
+        LinkedHashMap<String, TweakEntry> out = new LinkedHashMap<>();
+        src.entrySet().stream()
+                .filter(e -> e.getValue().enabled || e.getValue().disabled || e.getValue().value != 100f
+                        || e.getValue().opacityEnabled || e.getValue().opacity != 100f
+                        || e.getValue().rangeMin != 0f || e.getValue().rangeMax != 50f)
+                .sorted(Map.Entry.comparingByKey())
+                .forEach(e -> out.put(e.getKey(), e.getValue()));
+        return out;
+    }
+
+    private static void migrateExplosionHider(Data d) {
+        boolean wasOn = Boolean.TRUE.equals(d.explosionFilterEnabled);
+        float radius = Math.max(0f, Math.min(1f, d.explosionHideRadius != null ? d.explosionHideRadius : 0.3f)) * 50f;
+        boolean had = d.explosionFilterEnabled != null || d.explosionHideRadius != null;
+        d.explosionFilterEnabled = null;
+        d.explosionHideRadius = null;
+        if (!had) return;
+        if (wasOn) {
+            for (String id : new String[]{"minecraft:explosion", "minecraft:explosion_emitter"}) {
+                if (particleTweaks.containsKey(id)) continue;
+                TweakEntry e = new TweakEntry();
+                e.enabled = true;
+                e.rangeMin = Math.min(PARTICLE_RANGE_LIMIT, Math.round(radius));
+                e.rangeMax = PARTICLE_RANGE_LIMIT;
+                particleTweaks.put(id, e);
+            }
+        }
+        migratedExplosionHider = true;
+    }
+
+    private static boolean migratedExplosionHider = false;
+
+    public static java.util.List<String> modifiedTweaks(boolean sounds) {
+        java.util.List<String> out = new java.util.ArrayList<>();
+        for (Map.Entry<String, TweakEntry> e : (sounds ? soundTweaks : particleTweaks).entrySet()) {
+            TweakEntry t = e.getValue();
+            if (t.enabled || t.disabled || t.value != 100f || t.opacityEnabled || t.opacity != 100f
+                    || t.rangeMin != 0f || t.rangeMax != 50f) out.add(e.getKey());
+        }
+        return out;
+    }
+
+    public static void setTweaksEnabled(boolean sounds, java.util.Collection<String> ids, boolean on) {
+        var map = sounds ? soundTweaks : particleTweaks;
+        for (String id : ids) {
+            TweakEntry e = map.get(id);
+            if (e == null && !on) continue;
+            if (e == null) e = map.computeIfAbsent(id, k -> new TweakEntry());
+            e.enabled = on;
+        }
+        refreshTweakFlags();
+        save();
+    }
+
+    private static volatile boolean soundTweaksActive, particleTweaksActive;
+
+    private static void refreshTweakFlags() {
+        soundTweaksActive    = soundTweaks.values().stream().anyMatch(e -> e.enabled || e.disabled);
+        particleTweaksActive = particleTweaks.values().stream().anyMatch(e -> e.enabled || e.disabled || e.opacityEnabled);
+    }
+
+    public static boolean soundTweaksActive()    { return soundTweaksActive; }
+    public static boolean particleTweaksActive() { return particleTweaksActive; }
+
+    public static float soundTweakFactor(String id) {
+        TweakEntry e = soundTweaks.get(id);
+        return e == null ? 1f : e.disabled ? 0f : e.enabled ? e.value / 100f : 1f;
+    }
+
+    public static float particleTweakFactor(String id) {
+        TweakEntry e = particleTweaks.get(id);
+        return e == null ? 1f : e.disabled ? 0f : e.enabled ? e.value / 100f : 1f;
+    }
+
+    public static boolean isSoundDisabled(String id)            { TweakEntry e = soundTweaks.get(id); return e != null && e.disabled; }
+    public static void    setSoundDisabled(String id, boolean v) { soundTweaks.computeIfAbsent(id, k -> new TweakEntry()).disabled = v; refreshTweakFlags(); save(); }
+    public static boolean isParticleOpacityEnabled(String id)            { TweakEntry e = particleTweaks.get(id); return e != null && e.opacityEnabled; }
+    public static void    setParticleOpacityEnabled(String id, boolean v) { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).opacityEnabled = v; refreshTweakFlags(); save(); }
+    public static float   getParticleOpacityValue(String id)             { TweakEntry e = particleTweaks.get(id); return e != null ? e.opacity : 100f; }
+    public static void    setParticleOpacityValue(String id, float v)    { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).opacity = Math.max(0f, Math.min(100f, v)); save(); }
+    public static float particleOpacityFactor(String id) {
+        TweakEntry e = particleTweaks.get(id);
+        return e != null && e.enabled ? e.opacity / 100f : 1f;
+    }
+
+    public static final float PARTICLE_RANGE_LIMIT = 50f;
+
+    public static float getParticleRangeMin(String id) { TweakEntry e = particleTweaks.get(id); return e != null ? e.rangeMin : 0f; }
+    public static float getParticleRangeMax(String id) { TweakEntry e = particleTweaks.get(id); return e != null ? e.rangeMax : PARTICLE_RANGE_LIMIT; }
+    public static void setParticleRange(String id, float min, float max) {
+        TweakEntry e = particleTweaks.computeIfAbsent(id, k -> new TweakEntry());
+        e.rangeMin = Math.max(0f, Math.min(PARTICLE_RANGE_LIMIT, min));
+        e.rangeMax = Math.max(e.rangeMin, Math.min(PARTICLE_RANGE_LIMIT, max));
+        save();
+    }
+
+    public static boolean particleOutOfRange(String id, double x, double y, double z) {
+        TweakEntry e = particleTweaks.get(id);
+        if (e == null || !e.enabled || (e.rangeMin <= 0f && e.rangeMax >= PARTICLE_RANGE_LIMIT)) return false;
+        var player = Minecraft.getInstance().player;
+        if (player == null) return false;
+        double d = Math.sqrt(player.distanceToSqr(x, y, z));
+        return d < e.rangeMin || (e.rangeMax < PARTICLE_RANGE_LIMIT && d > e.rangeMax);
+    }
+
+    public static boolean isParticleDisabled(String id)            { TweakEntry e = particleTweaks.get(id); return e != null && e.disabled; }
+    public static void    setParticleDisabled(String id, boolean v) { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).disabled = v; refreshTweakFlags(); save(); }
+
+    public static boolean isSoundTweakEnabled(String id)            { TweakEntry e = soundTweaks.get(id); return e != null && e.enabled; }
+    public static void    setSoundTweakEnabled(String id, boolean v) { soundTweaks.computeIfAbsent(id, k -> new TweakEntry()).enabled = v; refreshTweakFlags(); save(); }
+    public static float   getSoundTweakValue(String id)             { TweakEntry e = soundTweaks.get(id); return e != null ? e.value : 100f; }
+    public static void    setSoundTweakValue(String id, float v)    { soundTweaks.computeIfAbsent(id, k -> new TweakEntry()).value = Math.max(0f, Math.min(SOUND_TWEAK_MAX, v)); save(); }
+
+    public static boolean isParticleTweakEnabled(String id)            { TweakEntry e = particleTweaks.get(id); return e != null && e.enabled; }
+    public static void    setParticleTweakEnabled(String id, boolean v) { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).enabled = v; refreshTweakFlags(); save(); }
+    public static float   getParticleTweakValue(String id)             { TweakEntry e = particleTweaks.get(id); return e != null ? e.value : 100f; }
+    public static void    setParticleTweakValue(String id, float v)    { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).value = Math.max(0f, Math.min(PARTICLE_TWEAK_MAX, v)); save(); }
+
     private static NotificationSound defaultSound(String key) {
         if (SOUND_PEARL_NOW.equals(key))
             return new NotificationSound("minecraft:block.note_block.pling", 2.0f);
@@ -1288,7 +1455,6 @@ public class PhantomConfig {
         previewNotificationSound(key);
     }
 
-    /** Plays the sound as configured, even when it is switched off, so the menu can preview it. */
     public static void previewNotificationSound(String key) {
         NotificationSound ns = getNotificationSound(key);
         if (ns.soundId == null || ns.soundId.isBlank()) return;
@@ -1300,19 +1466,19 @@ public class PhantomConfig {
 
     private static class Data implements Cloneable {
         String  roleMode           = "AUTO";
-        int     dpsValue           = 32;
-        int     dpsRefillAmount    = 10;
-        int     autoGfsDisableHpPercent = 40;
-        int     stunValue          = 9;
-        boolean eatenTimerEnabled             = false;
-        boolean eatenTimerSubtractPingEnabled = false;
+        int     dpsValue           = 24;
+        int     dpsRefillAmount    = 14;
+        int     autoGfsDisableHpPercent = 85;
+        int     stunValue          = 6;
+        boolean eatenTimerEnabled             = true;
+        boolean eatenTimerSubtractPingEnabled = true;
         boolean pickoblockEnabled             = false;
         boolean etherwarpLavaBlock = true;
-        boolean etherwarpLavaBlockOnlyInKuudra = false;
+        boolean etherwarpLavaBlockOnlyInKuudra = true;
         boolean hideElleDialogue   = false;
-        boolean autoGfsEnabled     = true;
+        boolean autoGfsEnabled     = false;
 
-        boolean lavaTweaksEnabled = true;
+        boolean lavaTweaksEnabled = false;
         String  lavaMode          = "DEFAULT";
         float   lavaOpacity       = 1f;
         int     lavaColor         = 0xFFAA0000;
@@ -1324,12 +1490,9 @@ public class PhantomConfig {
         boolean soloDetectorEnabled     = true;
         boolean cannonAutoClose         = false;
         boolean shopKeybindsEnabled     = false;
-        boolean middleClickShopGuiEnabled = false;
+        boolean middleClickShopGuiEnabled = true;
         int     shopMainKey             = InputConstants.KEY_1;
         int     shopCannonKey           = InputConstants.KEY_2;
-        boolean explosionFilterEnabled  = false;
-        float   explosionHideRadius     = 0.3f;
-        float   explosionSizeMultiplier = 0.33f;
         boolean chestAnnouncerEnabled   = true;
         boolean autoKickEnabled         = false;
         boolean profileViewerEnabled    = true;
@@ -1345,7 +1508,7 @@ public class PhantomConfig {
         int     akMinGdragLevel        = -1;
         int     akMinKuudraTalisman    = 0;
         boolean partyCmdsEnabled        = true;
-        boolean autoRequeueEnabled      = true;
+        boolean autoRequeueEnabled      = false;
         boolean autoRequeueMessageEnabled = true;
         boolean autoUpdatesEnabled      = true;
         boolean developerFeaturesEnabled = false;
@@ -1356,36 +1519,35 @@ public class PhantomConfig {
         boolean tentacleHighlightEnabled = false;
         boolean tentacleSpotBeaconsEnabled = false;
         boolean cancelArrowsEnabled = false;
-        float   cancelArrowsRange = 8f;
+        float   cancelArrowsRange = 6.0f;
         boolean tentacleCancelLogEnabled = false;
         boolean uiDarkMode = true;
         String  uiTheme = null;
         boolean uiTransparencyEnabled = true;
-        boolean uiSmoothScaling = true;
-        float   uiGuiScale = 1.0f;
-        float   uiContentScale = 0f; // 0: not chosen yet
-        boolean tentacleReachEnabled = false;
-        boolean tentacleReachGround = false;
+        float   uiGuiScale = 1.2037008f;
+        float   uiContentScale = 0.90331405f; // 0: not chosen yet (old configs)
+        boolean tentacleReachEnabled = true;
+        boolean tentacleReachGround = true;
         boolean tentacleReachLava = false;
         boolean tentacleReachWarning = true;
         float   tentacleReachOpacity = 0.10f;
-        boolean pvEnabled      = false;
+        boolean pvEnabled      = true;
         boolean pvPromptAnswered = false;
         boolean pvOpened       = false;
-        float   pvGuiScale     = 1.0f;
+        float   pvGuiScale     = 1.3981152f;
         String  pvContent      = "MEDIUM";
         float   pvElementScale = 1.0f;
         String  pvTheme        = "MATCH";
-        boolean pvArabicNumerals = false;
-        boolean pvOverflowSkills = false;
+        boolean pvArabicNumerals = true;
+        boolean pvOverflowSkills = true;
         boolean pvRememberPage = false;
         boolean pvNameSuggestions = true;
-        boolean caseInsensitiveCommands = false;
-        boolean shopMenuGui = false;
+        boolean caseInsensitiveCommands = true;
+        boolean shopMenuGui = true;
         boolean donatorNamesEnabled = true;
         boolean pvTabIcons = true;
-        boolean pvPartyFinderPreview = false;
-        boolean pvClickNames = false;
+        boolean pvPartyFinderPreview = true;
+        boolean pvClickNames = true;
         boolean autoSprintEnabled       = false;
         boolean slotBindsEnabled        = false;
         int     slotBindSetKey          = -1;
@@ -1393,81 +1555,82 @@ public class PhantomConfig {
         int[][] slotBindPairs           = new int[0][];
 
         boolean pearlWaypointsEnabled = true;
-        boolean showAllWaypoints      = true;
+        boolean showAllWaypoints      = false;
         boolean pearlFlatEnabled      = true;
-        boolean pearlSkyEnabled       = true;
+        boolean pearlSkyEnabled       = false;
         boolean pearlDoubleEnabled    = true;
         float   doublePearlDelayS     = 0.2f;
         String  waypointType          = "CIRCLE";
         boolean waypointFill          = true;
-        boolean pearlTickUpdate       = true;
+        boolean pearlTickUpdate       = false;
         boolean dropLocationsEnabled  = true;
-        boolean waypointLinesEnabled           = false;
+        boolean waypointLinesEnabled           = true;
         boolean waypointLinesSuppliesEnabled   = true;
         int     waypointLinesColor             = 0xFF00FF;
         float   waypointLinesWidth             = 3.5f;
         boolean waypointLinesFlatPearlsEnabled = true;
         String  secondSupplyPreference = "DOUBLE_PEARL";
         boolean pearlTimerEnabled     = true;
-        float   pearlTimerHeight      = 0.35f;
+        float   pearlTimerHeight      = 0.5012099f;
         float   pearlTimerSize        = 0.5f;
         float   pearlCircleSize       = 0.5f;
         String  kuudraTalisman        = "HEART";
         int     lowPing               = 0;
-        String  pingMode              = "SET";
-        float   waypointFillAlpha     = 0.25f;
-        float   beaconAlpha           = 0.63f;
+        String  pingMode              = "PREDICT";
+        float   waypointFillAlpha     = 1.0f;
+        float   beaconAlpha           = 0.60940903f;
         int     wpColNormal           = 0xFFFFFF;
         int     wpColCorrect          = 0xFF4444;
         int     wpColHovered          = 0xFFAA00;
         int     wpColReady            = 0x33FF33;
         int     beaconColNormal       = 0xFFFFFF;
         int     beaconColCorrect      = 0x00C800;
-        float   buildBeaconAlpha      = 0.63f;
+        float   buildBeaconAlpha      = 0.60039246f;
         int     elleOutlineColor      = 0xFF0000;
         int     elleBeaconColor       = 0x00FFFF;
         String  kuudraApiKey               = ""; // legacy: kept in the file, no longer used or shown
         boolean blockSlot9Enabled          = false;
         boolean blockAtomsplitEnabled      = false;
-        boolean ichorRadiusEnabled         = false;
+        boolean ichorRadiusEnabled         = true;
+        boolean fireVeilOverlayEnabled     = true;
+        int     fireVeilOverlayColor       = 0xFF8C1A;
         boolean rightPeakBlockHighlightEnabled = false;
-        boolean stunPreviewEnabled         = false;
+        boolean stunPreviewEnabled         = true;
         Boolean stunPreviewLeftEnabled     = null; // null = not yet saved under its own key; see load()
         Boolean stunPreviewRightEnabled    = null;
         Boolean stunPreviewBackEnabled     = null;
         boolean dpsWaypointEnabled    = false;
-        boolean buildBeaconsEnabled        = false;
-        boolean elleHighlightEnabled       = false;
-        boolean elleHighlightBeaconEnabled = true;
-        boolean rendDamageEnabled          = false;
+        boolean buildBeaconsEnabled        = true;
+        boolean elleHighlightEnabled       = true;
+        boolean elleHighlightBeaconEnabled = false;
+        boolean rendDamageEnabled          = true;
         boolean rendPullAttributionEnabled = true;
-        boolean rendTrackerEnabled         = false;
-        boolean backboneProgressBarEnabled = false;
+        boolean rendTrackerEnabled         = true;
+        boolean backboneProgressBarEnabled = true;
         boolean backboneProgressBarOutsideKuudraEnabled = false;
         float backboneProgressBarHudX     = 0.5f;
         float backboneProgressBarHudY     = 0.6f;
         float backboneProgressBarHudScale = 1.0f;
-        boolean kuudraHighlightEnabled     = false;
-        boolean kuudraHighlightFilled      = false;
+        boolean kuudraHighlightEnabled     = true;
+        boolean kuudraHighlightFilled      = true;
         int     kuudraHighlightColor       = 0xFF0000;
         boolean etherwarpSlotBlockerEnabled = false;
         boolean supplyWaypointsEnabled           = false;
-        boolean supplyBeaconsEnabled         = false;
-        boolean noPreAnnounceEnabled         = false;
-        boolean supplyLocationAnnounceEnabled = false;
+        boolean supplyBeaconsEnabled         = true;
+        boolean noPreAnnounceEnabled         = true;
+        boolean supplyLocationAnnounceEnabled = true;
         boolean supplySpawnCountdownEnabled  = true;
-        boolean buildProgressHudEnabled      = false;
+        boolean buildProgressHudEnabled      = true;
         boolean stunReminderEnabled          = false;
         String  stunReminderRoleMode         = "AUTO";
-        int     stunReminderTravelMs         = 0;
-        int     stunReminderMaxPercent       = 94;
+        int     stunReminderTravelMs         = 1400;
+        int     stunReminderMaxPercent       = 92;
         float   stunReminderHudX             = 0.5f;
         float   stunReminderHudY             = 0.25f;
         float   stunReminderHudScale         = 1.0f;
-        boolean announceFreshEnabled         = false;
-        boolean supplyHitboxEnabled          = false;
-        boolean supplyRodRadiusEnabled       = false;
-        boolean supplyPearlHitboxEnabled     = false;
+        boolean announceFreshEnabled         = true;
+        boolean supplyHitboxEnabled          = true;
+        boolean supplyRodRadiusEnabled       = true;
         boolean pearlRefillEnabled           = false;
         boolean pearlRefillOutsideKuudraEnabled = false;
         boolean pearlRefillDungeonsEnabled   = false;
@@ -1477,22 +1640,26 @@ public class PhantomConfig {
         boolean preventPlacingWeaponsEnabled          = false;
         boolean blockBossPhaseJumpEnabled             = false;
         boolean blockCloseItemEnabled                 = false;
-        boolean supplyGiantHitboxEnabled              = false;
-        boolean giantHitboxEnabled                    = false;
-        boolean tentacleGrabWarningEnabled            = false;
+        Boolean explosionFilterEnabled                = null; // legacy Explosion Hider, migrated on load
+        Float   explosionHideRadius                   = null;
+        boolean soundHelperEnabled                    = false;
+        boolean particleHelperEnabled                 = false;
+        boolean supplyGiantHitboxEnabled              = true;
+        boolean giantHitboxEnabled                    = true;
+        boolean tentacleGrabWarningEnabled            = true;
         float   tentacleGrabWarningMinConfidence      = 0.5f;
-        boolean tentacleGrabLineEnabled               = true;
-        boolean tentacleGrabHudEnabled                = false;
-        boolean giantHitboxFilled                     = false;
+        boolean tentacleGrabLineEnabled               = false;
+        boolean tentacleGrabHudEnabled                = true;
+        boolean giantHitboxFilled                     = true;
         float   giantHitboxFillOpacity                = 0.05f;
         int     giantHitboxColor                      = 0xFFFFFF;
-        boolean kuudraDirectionEnabled  = false;        boolean tuxedoWarningEnabled    = true;
+        boolean kuudraDirectionEnabled  = true;        boolean tuxedoWarningEnabled    = true;
         boolean boneTimingAssistEnabled = false;
         float   boneTimingAssistOffset = 0f;
-        boolean boneTimingHitboxOutlineEnabled = false;
+        boolean boneTimingHitboxOutlineEnabled = true;
         boolean boneTimingHitboxOutlineFilled  = true;
         int     boneTimingHitboxOutlineColor   = 0x00FFFF;
-        boolean boneTimingHitboxOutlineOnlyCurrentDirection = false;
+        boolean boneTimingHitboxOutlineOnlyCurrentDirection = true;
         boolean boneTimingHitboxHighlightInRange = false;
 
         float mountTimerHudX     = 0.5f;
@@ -1501,13 +1668,20 @@ public class PhantomConfig {
         float directionHudX     = 0.5f;
         float directionHudY     = 0.25f;
         float directionHudScale = 1.0f;
+        int   directionHudColor = 0xFFFFFF;
+        boolean directionHudBold = true;
+        boolean directionHudPerColour = true;
+        int   directionColRight = 0xFF4040;
+        int   directionColLeft  = 0x55CCFF;
+        int   directionColFront = 0x7CFC00;
+        int   directionColBack  = 0xFFE033;
         float splitHudX         = 0.005f;
         float splitHudY         = 0.01f;
         float splitHudScale     = 1.0f;
         float pearlTitleHudX    = 0.5f;
         float pearlTitleHudY    = 0.5f;
         float pearlTitleHudScale = 1.0f;
-        boolean smoothCratePickupEnabled = false;
+        boolean smoothCratePickupEnabled = true;
         float supplyProgressHudX     = 0.5f;
         float supplyProgressHudY     = 0.35f;
         float supplyProgressHudScale = 1.0f;
@@ -1526,39 +1700,42 @@ public class PhantomConfig {
         float tentacleReachWarnHudX     = 0.5f;
         float tentacleReachWarnHudY     = 0.42f;
         float tentacleReachWarnHudScale = 2.0f;
-        boolean supplyRecoveryMsgEnabled = false;
-        boolean freshNotifyEnabled       = false;
-        boolean buildStartedNotifyEnabled= false;
+        boolean supplyRecoveryMsgEnabled = true;
+        boolean freshNotifyEnabled       = true;
+        boolean buildStartedNotifyEnabled= true;
         boolean buildStartTimerEnabled = true;
-        boolean fastDpsNotifyEnabled     = false;
-        boolean soloNotifyEnabled        = false;
-        boolean noPreNotifyEnabled       = false;
-        boolean supplyGrabbedNotifyEnabled = false;
-        boolean supplyDroppedNotifyEnabled = false;
-        boolean cratePriorityEnabled     = false;
-        boolean hideArmorStandsEnabled     = false;
+        boolean fastDpsNotifyEnabled     = true;
+        boolean soloNotifyEnabled        = true;
+        boolean noPreNotifyEnabled       = true;
+        boolean supplyGrabbedNotifyEnabled = true;
+        boolean supplyDroppedNotifyEnabled = true;
+        boolean cratePriorityEnabled     = true;
+        boolean hideArmorStandsEnabled     = true;
         boolean hideArmorStandsBuild       = true;
         boolean hideArmorStandsRightCannon = true;
-        boolean hideArmorStandsLeftCannon  = true;
+        boolean hideArmorStandsLeftCannon  = false;
         boolean hideArmorStandsShop        = true;
-        boolean hideArmorStandsOthers      = true;
+        boolean hideArmorStandsOthers      = false;
         boolean cannonHitboxesEnabled      = true;
         boolean cannonHitboxesLeftEnabled  = true;
-        boolean cannonHitboxesRightEnabled = false;
-        boolean kuudraHpHudEnabled       = false;
-        boolean kuudraHpShowRaw          = false;
+        boolean cannonHitboxesRightEnabled = true;
+        boolean kuudraHpHudEnabled       = true;
+        boolean kuudraHpShowRaw          = true;
         boolean kuudraHpHideBar          = false;
-        boolean hollowWandEnabled           = false;
-        boolean kickedNotificationEnabled   = false;
-        boolean hideBossBarEnabled         = false;
-        boolean hideBossBarOnlyInKuudra    = false;
+        boolean hollowWandEnabled           = true;
+        boolean kickedNotificationEnabled   = true;
+        boolean hideBossBarEnabled         = true;
+        boolean hideBossBarOnlyInKuudra    = true;
         boolean hideFallingBlocksEnabled  = false;
         boolean hideEntityFireEnabled      = false;
-        boolean lavaBobberFixEnabled       = false;
-        boolean legacyRodPhysicsEnabled    = false;
+        boolean lavaBobberFixEnabled       = true;
+        boolean legacyRodPhysicsEnabled    = true;
+        boolean supplyPullPredictionEnabled = false;
+        int     supplyStrongarm            = 2;
+        boolean supplyPullPredictMovement  = true;
         boolean hideDamageTitleEnabled     = false;
         boolean hideDeadEntitiesEnabled    = false;
-        boolean etherwarpWaypointsEnabled  = false;
+        boolean etherwarpWaypointsEnabled  = true;
         float   selfPlayerScale            = 100.0f;
         float   otherPlayerScale           = 100.0f;
         float   kuudraSizeScale            = 100.0f;
@@ -1615,7 +1792,7 @@ public class PhantomConfig {
         int chestSuccess = 0;
         int chestFail    = 0;
 
-        boolean profitTrackerEnabled   = false;
+        boolean profitTrackerEnabled   = true;
         boolean profitShowDuringRun    = false;
         boolean profitArmorSalvage     = true;
         boolean profitFactionMage      = true;
@@ -1652,10 +1829,12 @@ public class PhantomConfig {
         int[]      totalRunCount     = null;
         PbRecord[] pbRecords         = null;
 
-        boolean                                          itemCustomizationEnabled = true;
+        boolean                                          itemCustomizationEnabled = false;
         Map<String, ItemTransformSettings>               itemCategorySettings     = null;
         List<ItemCustomization.CustomCategory> itemCustomCategories     = null;
         LinkedHashMap<String, NotificationSound> notificationSounds     = null;
+        LinkedHashMap<String, TweakEntry>        soundTweaks            = null;
+        LinkedHashMap<String, TweakEntry>        particleTweaks         = null;
         com.phantomaddons.features.abilities.AbilitySettings abilities  = new com.phantomaddons.features.abilities.AbilitySettings();
 
         @Override protected Data clone() {

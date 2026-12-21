@@ -21,6 +21,10 @@ import com.phantomaddons.utils.WorldRenderCollector;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Giant;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import com.phantomaddons.features.supplies.SupplyPullPredictor;
+import java.util.ArrayList;
+import java.util.List;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.phys.AABB;
@@ -36,8 +40,13 @@ public final class SupplyGiantHitbox {
     private static final int FILL_A    = 30;
 
     private static final double MAX_GROUND_Y = 67.0;
+    private static final double PEARL_MARGIN = 0.3;
+    private static final double ZOMBIE_MATCH_SQ = 4.0;
+    private static final double WAVE_BASE = 66.05, WAVE_AMP = 0.6, WAVE_PERIOD = 70.0, WAVE_PHASE = 0.15;
+    private static final double WAVE_TOLERANCE = 0.25;
 
-    private static Giant   warningGiant = null;
+    private static volatile AABB warningBox = null;
+    private static volatile double hitInTicks = -1.0;
     private static int     lastGiantId  = -1;
     private static double  lastGiantY   = Double.NaN;
     private static double  smoothedVy   = 0.0;
@@ -55,7 +64,7 @@ public final class SupplyGiantHitbox {
                 || client.level == null || client.player == null
                 || !KuudraPhaseTracker.isSupplyCollectionPhase()
                 || !PearlWaypointManager.isTrackingPickup()) {
-            warningGiant = null;
+            warningBox = null;
             showWarning  = false;
             resetTracking();
             return;
@@ -63,7 +72,9 @@ public final class SupplyGiantHitbox {
 
         Giant nearest = null;
         double nearestDistSq = Double.MAX_VALUE;
+        List<Zombie> zombies = new ArrayList<>();
         for (Entity e : client.level.entitiesForRendering()) {
+            if (e instanceof Zombie z) { if (z.isAlive()) zombies.add(z); continue; }
             if (!(e instanceof Giant g)) continue;
             if (g.getY() >= MAX_GROUND_Y) continue;
             if (!isCarryingSupply(g)) continue;
@@ -72,7 +83,7 @@ public final class SupplyGiantHitbox {
         }
 
         if (nearest == null) {
-            warningGiant = null;
+            warningBox = null;
             showWarning  = false;
             resetTracking();
             return;
@@ -97,23 +108,62 @@ public final class SupplyGiantHitbox {
         }
 
         if (myAimDir == null) {
-            warningGiant = null;
+            warningBox = null;
             showWarning  = false;
             return;
         }
 
         Vec3 spawn = PearlWaypointManager.pearlSpawnPos(client);
-        int  delayTicks = throwInMs > 0L ? (int) Math.round(throwInMs / 50.0) : 0;
 
-        double baseY = y, v = smoothedVy, top = topBound, bottom = bottomBound;
-        boolean intersects = TrajectorySolver.pathIntersectsPredictedBox(
-                spawn, myAimDir, nearest.getBoundingBox(), baseY,
-                globalTick -> TrajectorySolver.predictBouncedY(baseY, v, top, bottom, globalTick),
-                delayTicks, PEARL_PATH_TICKS);
+        List<AABB> bases = new ArrayList<>();
+        bases.add(nearest.getBoundingBox());
+        double angle = (nearest.getYRot() + 130.0) * Math.PI / 180.0;
+        double rx = nearest.getX() + 0.5 + 3.7 * Math.cos(angle);
+        double rz = nearest.getZ() + 0.5 + 3.7 * Math.sin(angle);
+        for (Zombie z : zombies) {
+            double dx = z.getX() - rx, dz = z.getZ() - rz;
+            if (dx * dx + dz * dz <= ZOMBIE_MATCH_SQ) bases.add(z.getBoundingBox());
+        }
+        double[] shift = SupplyPullPredictor.pendingShift(nearest);
+        final double sx = shift == null ? 0.0 : shift[0];
+        final double sz = shift == null ? 0.0 : shift[1];
 
-        warningGiant = intersects ? nearest : null;
-        showWarning  = intersects;
+        long   now      = client.level.getGameTime();
+        double delay    = throwInMs > 0L && throwInMs < 120_000L ? throwInMs / 50.0 : 0.0;
+        double pingTick = Math.max(0L, com.phantomaddons.utils.PingSource.get()) / 50.0;
+        double t0       = now + delay + pingTick;
+
+        boolean waveOk = Math.abs(y - (WAVE_BASE + wave(now))) < WAVE_TOLERANCE;
+        double  baseY = y, v = smoothedVy, top = topBound, bottom = bottomBound;
+        double[] dy = new double[PEARL_PATH_TICKS + 1];
+        for (int i = 0; i <= PEARL_PATH_TICKS; i++) {
+            dy[i] = waveOk
+                    ? wave(t0 + i) - wave(now)
+                    : TrajectorySolver.predictBouncedY(baseY, v, top, bottom, (int) Math.round(delay + pingTick + i)) - baseY;
+        }
+
+        TrajectorySolver.EntityHit hit = TrajectorySolver.firstEntityHit(spawn, myAimDir,
+                new TrajectorySolver.MovingBoxes() {
+                    @Override public int count() { return bases.size(); }
+                    @Override public AABB at(int index, int step) { return bases.get(index).move(sx, dy[step], sz); }
+                }, PEARL_MARGIN, PEARL_PATH_TICKS);
+
+        if (hit == null) {
+            warningBox = null;
+            showWarning = false;
+            hitInTicks  = -1.0;
+            return;
+        }
+        warningBox  = bases.get(hit.index()).move(sx, 0.0, sz).inflate(PEARL_MARGIN);
+        showWarning = true;
+        hitInTicks  = delay + hit.step();
     }
+
+    private static double wave(double gameTime) {
+        return WAVE_AMP * Math.sin(2.0 * Math.PI * gameTime / WAVE_PERIOD + WAVE_PHASE);
+    }
+
+    public static double getHitInTicks() { return hitInTicks; }
 
     private static void resetTracking() {
         lastGiantId = -1;
@@ -125,15 +175,14 @@ public final class SupplyGiantHitbox {
 
     public static void render(PoseStack matrices, Camera camera, float tickDelta) {
         if (!PhantomConfig.isSupplyGiantHitboxEnabled()) return;
-        Giant g = warningGiant;
-        if (g == null || g.isRemoved()) return;
+        AABB bb = warningBox;
+        if (bb == null) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
         Vec3 cam = camera.position();
         Matrix4f m = matrices.last().pose();
-        AABB bb = g.getBoundingBox().inflate(0.5);
         double x1 = bb.minX - cam.x, y1 = bb.minY - cam.y, z1 = bb.minZ - cam.z;
         double x2 = bb.maxX - cam.x, y2 = bb.maxY - cam.y, z2 = bb.maxZ - cam.z;
 
@@ -168,15 +217,14 @@ public final class SupplyGiantHitbox {
     *///?} else {
     public static void renderAlwaysOnTop(PoseStack matrices, Camera camera, float tickDelta) {
         if (!PhantomConfig.isSupplyGiantHitboxEnabled()) return;
-        Giant g = warningGiant;
-        if (g == null || g.isRemoved()) return;
+        AABB bb = warningBox;
+        if (bb == null) return;
 
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null) return;
 
         Vec3 cam = camera.position();
         Matrix4f m = matrices.last().pose();
-        AABB bb = g.getBoundingBox().inflate(0.5);
         double x1 = bb.minX - cam.x, y1 = bb.minY - cam.y, z1 = bb.minZ - cam.z;
         double x2 = bb.maxX - cam.x, y2 = bb.maxY - cam.y, z2 = bb.maxZ - cam.z;
 

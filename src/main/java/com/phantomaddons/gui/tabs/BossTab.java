@@ -33,9 +33,30 @@ public final class BossTab {
                 .withTooltip("Hides the health bar."));
         m.add(hp);
 
-        m.add(new Toggle("Kuudra Direction",
-                PhantomConfig::isKuudraDirectionEnabled, PhantomConfig::setKuudraDirectionEnabled)
-                .withTooltip("Shows which direction Kuudra is from the middle."));
+        Group direction = m.group("Kuudra Direction", PhantomConfig::isKuudraDirectionEnabled, PhantomConfig::setKuudraDirectionEnabled)
+                .withTooltip("Shows which direction Kuudra is from the middle.");
+        direction.add(new Toggle("Bold",
+                PhantomConfig::isDirectionHudBold, PhantomConfig::setDirectionHudBold)
+                .withTooltip("Draws the direction text in bold."));
+        direction.add(new Toggle("Colour Per Direction",
+                PhantomConfig::isDirectionHudPerColour, PhantomConfig::setDirectionHudPerColour)
+                .withTooltip("Uses a different colour for each direction so they are easy to tell apart."));
+        direction.add(new RgbInput("Colour",
+                PhantomConfig::getDirectionHudColor, PhantomConfig::setDirectionHudColor)
+                .withVisible(() -> !PhantomConfig.isDirectionHudPerColour()));
+        direction.add(new RgbInput("Right Colour",
+                PhantomConfig::getDirectionColRight, PhantomConfig::setDirectionColRight)
+                .withVisible(PhantomConfig::isDirectionHudPerColour));
+        direction.add(new RgbInput("Left Colour",
+                PhantomConfig::getDirectionColLeft, PhantomConfig::setDirectionColLeft)
+                .withVisible(PhantomConfig::isDirectionHudPerColour));
+        direction.add(new RgbInput("Front Colour",
+                PhantomConfig::getDirectionColFront, PhantomConfig::setDirectionColFront)
+                .withVisible(PhantomConfig::isDirectionHudPerColour));
+        direction.add(new RgbInput("Back Colour",
+                PhantomConfig::getDirectionColBack, PhantomConfig::setDirectionColBack)
+                .withVisible(PhantomConfig::isDirectionHudPerColour));
+        m.add(direction);
         m.heading("Rend");
         Group rendDamage = m.group("Rend Damage", PhantomConfig::isRendDamageEnabled, PhantomConfig::setRendDamageEnabled)
                 .withTooltip("Shows how much damage each Rend pull did.");

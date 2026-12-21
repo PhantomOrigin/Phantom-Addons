@@ -87,9 +87,6 @@ public final class AboutTab {
                 PhantomConfig::getUiContentScale,
                 v -> { PhantomConfig.setUiContentScale(v); m.screen().onGuiScaleChanged(); })
                 .withTooltip("Changes the size of the text and buttons without changing the size of the menu."));
-        m.add(new Toggle("Smooth Scaling (Experimental)",
-                PhantomConfig::isUiSmoothScaling, PhantomConfig::setUiSmoothScaling)
-                .withTooltip("Draws lines and boxes at an even size when the menu is between sizes. Text isn't covered yet."));
         m.heading("Information and data");
         m.add(new Toggle("Show Changelog on Update",
                 PhantomConfig::isChangelogEnabled, PhantomConfig::setChangelogEnabled)

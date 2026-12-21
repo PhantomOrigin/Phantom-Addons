@@ -111,14 +111,19 @@ public final class GuiDraw {
         int r = Math.max(0, Math.min(radius, Math.min((x2 - x1) / 2, (y2 - y1) / 2)));
         if (r <= 0 || !(roundTL || roundTR || roundBL || roundBR)) { ctx.fill(x1, y1, x2, y2, color); return; }
 
-        ctx.fill(x1 + r, y1, x2 - r, y2, color);
-        ctx.fill(x1, y1 + r, x1 + r, y2 - r, color);
-        ctx.fill(x2 - r, y1 + r, x2, y2 - r, color);
+        boolean prevSmooth = GuiSmooth.pause();
+        try {
+            ctx.fill(x1 + r, y1, x2 - r, y2, color);
+            ctx.fill(x1, y1 + r, x1 + r, y2 - r, color);
+            ctx.fill(x2 - r, y1 + r, x2, y2 - r, color);
 
-        cornerTile(ctx, x1,     y1,     r, roundTL, CORNER_TL, color);
-        cornerTile(ctx, x2 - r, y1,     r, roundTR, CORNER_TR, color);
-        cornerTile(ctx, x1,     y2 - r, r, roundBL, CORNER_BL, color);
-        cornerTile(ctx, x2 - r, y2 - r, r, roundBR, CORNER_BR, color);
+            cornerTile(ctx, x1,     y1,     r, roundTL, CORNER_TL, color);
+            cornerTile(ctx, x2 - r, y1,     r, roundTR, CORNER_TR, color);
+            cornerTile(ctx, x1,     y2 - r, r, roundBL, CORNER_BL, color);
+            cornerTile(ctx, x2 - r, y2 - r, r, roundBR, CORNER_BR, color);
+        } finally {
+            GuiSmooth.end(prevSmooth);
+        }
     }
 
     private static final Identifier SLOT_BOX = Identifier.fromNamespaceAndPath("phantomaddons", "textures/gui/slot_box.png");
@@ -144,14 +149,19 @@ public final class GuiDraw {
             return;
         }
 
-        radialCellFill(ctx, x1 + r, y1,     x2 - r, y2,     centerX, centerY, radius, colorNear, colorFar);
-        radialCellFill(ctx, x1,     y1 + r, x1 + r, y2 - r, centerX, centerY, radius, colorNear, colorFar);
-        radialCellFill(ctx, x2 - r, y1 + r, x2,     y2 - r, centerX, centerY, radius, colorNear, colorFar);
+        boolean prevSmooth = GuiSmooth.pause();
+        try {
+            radialCellFill(ctx, x1 + r, y1,     x2 - r, y2,     centerX, centerY, radius, colorNear, colorFar);
+            radialCellFill(ctx, x1,     y1 + r, x1 + r, y2 - r, centerX, centerY, radius, colorNear, colorFar);
+            radialCellFill(ctx, x2 - r, y1 + r, x2,     y2 - r, centerX, centerY, radius, colorNear, colorFar);
 
-        cornerTile(ctx, x1,     y1,     r, roundTL, CORNER_TL, radialSample(x1 + r / 2.0,     y1 + r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
-        cornerTile(ctx, x2 - r, y1,     r, roundTR, CORNER_TR, radialSample(x2 - r / 2.0,     y1 + r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
-        cornerTile(ctx, x1,     y2 - r, r, roundBL, CORNER_BL, radialSample(x1 + r / 2.0,     y2 - r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
-        cornerTile(ctx, x2 - r, y2 - r, r, roundBR, CORNER_BR, radialSample(x2 - r / 2.0,     y2 - r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
+            cornerTile(ctx, x1,     y1,     r, roundTL, CORNER_TL, radialSample(x1 + r / 2.0,     y1 + r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
+            cornerTile(ctx, x2 - r, y1,     r, roundTR, CORNER_TR, radialSample(x2 - r / 2.0,     y1 + r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
+            cornerTile(ctx, x1,     y2 - r, r, roundBL, CORNER_BL, radialSample(x1 + r / 2.0,     y2 - r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
+            cornerTile(ctx, x2 - r, y2 - r, r, roundBR, CORNER_BR, radialSample(x2 - r / 2.0,     y2 - r / 2.0,     centerX, centerY, radius, colorNear, colorFar));
+        } finally {
+            GuiSmooth.end(prevSmooth);
+        }
     }
 
     private static final Identifier GRADIENT_TEX =

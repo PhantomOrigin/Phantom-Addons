@@ -69,12 +69,15 @@ public final class PhantomCommands {
 
     private static final String[] SLASH_CMD_HELP = {
             "§e/phantom pb §7— show all your Kuudra tier PBs",
-            "§e/phantom chests §7— show current chest count",            "§e/phantom tracker reset §7— reset the all-time profit tracker",
+            "§e/phantom chests §7— show current chest count",
+            "§e/phantom resetchesttracker §7— reset the chest counter to 0 until it syncs from DungeonHub again",
+            "§e/phantom tracker reset §7— reset the all-time profit tracker",
             "§e/phantom shitter add|remove|list §7<name> — manage the shitter list",
             "§e/phantom setpb §7[tier] [data] — open the PB editor / set a PB manually",
             "§e/phantom phase §7<0-10>|reset — §c[dev]§7 dev tool to view features for a specific phase",
             "§e/phantom pv resetprompt §7— §c[dev]§7 show the new profile viewer popup again",
             "§e/phantom getpingvals §7— §c[dev]§7 show what each Ping Mode estimates your lowest ping as",
+            "§e/phantom debugglow §7— §c[dev]§7 toggle a 0xFE-alpha outline on size 30 slimes, to test other mods that use that marker",
             "§e/t1 §7- §e/t5 §7— join that Kuudra tier's instance directly",
             "§e/kuudra §7[name] — open the Kuudra profile viewer",
     };
@@ -128,6 +131,12 @@ public final class PhantomCommands {
                                 .then(ClientCommands.literal("help")
                                         .executes(ctx -> { showHelp(); return 1; })
                                 )
+                                .then(ClientCommands.literal("sounds")
+                                        .executes(ctx -> { PhantomAddons.openManagerNextTick(com.phantomaddons.features.miscskyblock.AudioVisualTweaks.Kind.SOUNDS); return 1; })
+                                )
+                                .then(ClientCommands.literal("particles")
+                                        .executes(ctx -> { PhantomAddons.openManagerNextTick(com.phantomaddons.features.miscskyblock.AudioVisualTweaks.Kind.PARTICLES); return 1; })
+                                )
                                 .then(ClientCommands.literal("changelog")
                                         .executes(ctx -> { com.phantomaddons.gui.ChangelogManager.openNow(); return 1; })
                                 )
@@ -143,6 +152,15 @@ public final class PhantomCommands {
                                                 })
                                         )
                                 )
+                                .then(ClientCommands.literal("debugglow")
+                                        .executes(ctx -> {
+                                            if (!requireDeveloperFeatures(ctx)) return 0;
+                                            boolean on = com.phantomaddons.features.slayers.DebugGlow.toggle();
+                                            ctx.getSource().sendFeedback(Component.literal(
+                                                    PREFIX + "§e[DEV] Size 30 slime debug glow " + (on ? "§aon" : "§coff")));
+                                            return 1;
+                                        })
+                                )
                                 .then(ClientCommands.literal("getpingvals")
                                         .executes(ctx -> {
                                             if (!requireDeveloperFeatures(ctx)) return 0;
@@ -155,6 +173,14 @@ public final class PhantomCommands {
                                 )
                                 .then(ClientCommands.literal("chests")
                                         .executes(ctx -> { printChests(); return 1; })
+                                )
+                                .then(ClientCommands.literal("resetchesttracker")
+                                        .executes(ctx -> {
+                                            ChestTracker.resetCounter();
+                                            ctx.getSource().sendFeedback(Component.literal(
+                                                    PREFIX + "§aChest tracker reset to 0. It will update again from the DungeonHub tab list."));
+                                            return 1;
+                                        })
                                 )
                                 .then(ClientCommands.literal("tracker")
                                         .then(ClientCommands.literal("reset")
@@ -475,7 +501,6 @@ public final class PhantomCommands {
                         PREFIX + "§aT" + tier + " PB set: " + PhantomConfig.formatTime(time) + " §7(no run data)"));
                 return;
             } catch (NumberFormatException ignored) {
-                // not a bare number — fall through to the full parse below
             }
         }
 

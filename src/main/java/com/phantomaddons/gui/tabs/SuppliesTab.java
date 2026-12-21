@@ -12,6 +12,8 @@ import com.phantomaddons.gui.Toggle;
 
 public final class SuppliesTab {
 
+    private static final boolean SHOW_PULL_PREDICTION = false;
+
     private SuppliesTab() {}
 
     public static void build(MenuBuilder m) {
@@ -211,9 +213,6 @@ public final class SuppliesTab {
         m.add(new Toggle("Supply Rod Radius",
                 PhantomConfig::isSupplyRodRadiusEnabled, PhantomConfig::setSupplyRodRadiusEnabled)
                 .withTooltip("Shows how far your rod reaches around supplies."));
-        m.add(new Toggle("Supply Pearl Hitbox",
-                PhantomConfig::isSupplyPearlHitboxEnabled, PhantomConfig::setSupplyPearlHitboxEnabled)
-                .withTooltip("Shows where a pearl will hit a supply."));
         m.add(new Toggle("Supply Giant Hitbox Alert",
                 PhantomConfig::isSupplyGiantHitboxEnabled, PhantomConfig::setSupplyGiantHitboxEnabled)
                 .withTooltip("Warns you about the giant's hitbox near supplies."));
@@ -237,5 +236,22 @@ public final class SuppliesTab {
         m.add(new Toggle("Legacy Rod Physics",
                 PhantomConfig::isLegacyRodPhysicsEnabled, PhantomConfig::setLegacyRodPhysicsEnabled)
                 .withTooltip("Makes the rod move like it did in older versions."));
+
+        Group pullPrediction = m.group("Supply Pull Prediction",
+                        PhantomConfig::isSupplyPullPredictionEnabled, PhantomConfig::setSupplyPullPredictionEnabled)
+                .withTooltip("Shows a supply where your rod pull will move it, before the server catches up. Only changes what you see.");
+        pullPrediction.add(new Cycle("Strongarm",
+                () -> switch (PhantomConfig.getSupplyStrongarm()) {
+                    case 1 -> "1 (+10%)";
+                    case 2 -> "2 (+25%)";
+                    default -> "0 (none)";
+                },
+                () -> PhantomConfig.setSupplyStrongarm((PhantomConfig.getSupplyStrongarm() + 1) % 3))
+                .withTooltip("Your Strongarm level, which makes supply pulls longer. 0 is none, 1 is 10% longer, 2 is 25% longer."));
+        pullPrediction.add(new Toggle("Predict Your Movement",
+                PhantomConfig::isSupplyPullPredictMovementEnabled, PhantomConfig::setSupplyPullPredictMovementEnabled)
+                .withTooltip("The server sees you a moment after you click, so this guesses where you will be by then (keeping your momentum and held keys) and fixes the guess once it has passed. Helps most when pulling while bouncing in lava."));
+        // Not ready for release, so it isn't listed for anyone. Set SHOW_PULL_PREDICTION to true to bring the group back.
+        if (SHOW_PULL_PREDICTION) m.add(pullPrediction);
     }
 }

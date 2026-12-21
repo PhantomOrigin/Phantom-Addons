@@ -49,11 +49,26 @@ public final class AlwaysOnTopRenderTypes {
 
     private static RenderType build(RenderType base, Identifier newLocation) {
         try {
+            //? if <26.4 {
             RenderPipeline basePipeline = base.pipeline();
-            RenderPipeline alwaysOnTopPipeline = withAlwaysDepth(basePipeline, newLocation);
+            //?} else {
+            /*RenderPipeline basePipeline = (RenderPipeline) readField(base, "nonOitPipeline");
+            *///?}
+            RenderPipeline alwaysOnTopPipeline = withAlwaysDepth(basePipeline, newLocation, false);
 
             Object baseSetup = readField(base, "state");
             Object newSetup = cloneSetupWithPipeline(baseSetup, alwaysOnTopPipeline);
+
+            //? if >=26.3 {
+            /*// From 26.3 a render type that blends is drawn in the OIT pass, and that pass throws unless the type has OIT
+            // pipelines. Vanilla's lines type doesn't blend, but if another mod makes it blend this copy would inherit
+            // that without any OIT pipelines and crash the frame. Drawing it without blending is the safe fallback.
+            if (blendsWithoutOit(alwaysOnTopPipeline, newSetup)) {
+                PhantomAddons.LOGGER.info("[AlwaysOnTopRenderTypes] {} would blend without OIT pipelines, drawing it without blending", newLocation);
+                alwaysOnTopPipeline = withAlwaysDepth(basePipeline, newLocation, true);
+                newSetup = cloneSetupWithPipeline(baseSetup, alwaysOnTopPipeline);
+            }
+            *///?}
 
             Method create = RenderType.class.getDeclaredMethod("create", String.class,
                     Class.forName("net.minecraft.client.renderer.rendertype.RenderSetup"));
@@ -73,7 +88,7 @@ public final class AlwaysOnTopRenderTypes {
         }
     }
 
-    private static RenderPipeline withAlwaysDepth(RenderPipeline base, Identifier newLocation) throws Exception {
+    private static RenderPipeline withAlwaysDepth(RenderPipeline base, Identifier newLocation, boolean stripBlend) throws Exception {
         DepthStencilState alwaysOn = new DepthStencilState(CompareOp.ALWAYS_PASS, false);
 
         //? if <26.3 {
@@ -98,7 +113,9 @@ public final class AlwaysOnTopRenderTypes {
         ctor.setAccessible(true);
         Class<?>[] types = ctor.getParameterTypes();
 
-        Object colorTargets = toArray(readField(base, "colorTargetStates"), types[4].getComponentType());
+        Object colorStates = readField(base, "colorTargetStates");
+        if (stripBlend) colorStates = withoutBlend(colorStates);
+        Object colorTargets = toArray(colorStates, types[4].getComponentType());
         Object vertexFormats = toArray(readField(base, "vertexFormatPerBuffer"), types[8].getComponentType());
 
         return (RenderPipeline) ctor.newInstance(
@@ -118,7 +135,34 @@ public final class AlwaysOnTopRenderTypes {
     }
 
     //? if >=26.3 {
-    /*private static Object toArray(Object list, Class<?> component) {
+    /*private static boolean blendsWithoutOit(RenderPipeline pipeline, Object setup) throws Exception {
+        boolean blends = false;
+        for (Object target : (java.util.List<?>) readField(pipeline, "colorTargetStates")) {
+            if (target != null && ((Optional<?>) readField(target, "blendFunction")).isPresent()) blends = true;
+        }
+        if (!blends) return false;
+        return !hasField(setup, "oitPipelineSet") || readField(setup, "oitPipelineSet") == null;
+    }
+
+    private static Object withoutBlend(Object list) throws Exception {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        for (Object target : (java.util.List<?>) list) {
+            if (target == null) {
+                out.add(null);
+                continue;
+            }
+            java.lang.reflect.Constructor<?> ctor = null;
+            for (java.lang.reflect.Constructor<?> c : target.getClass().getDeclaredConstructors()) {
+                if (c.getParameterCount() == 3) ctor = c;
+            }
+            if (ctor == null) throw new IllegalStateException("No 3-argument ColorTargetState constructor");
+            ctor.setAccessible(true);
+            out.add(ctor.newInstance(Optional.empty(), readField(target, "format"), readField(target, "writeMask")));
+        }
+        return out;
+    }
+
+    private static Object toArray(Object list, Class<?> component) {
         java.util.List<?> items = (java.util.List<?>) list;
         Object array = java.lang.reflect.Array.newInstance(component, items.size());
         for (int i = 0; i < items.size(); i++) java.lang.reflect.Array.set(array, i, items.get(i));

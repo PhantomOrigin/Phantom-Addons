@@ -1,6 +1,7 @@
 package com.phantomaddons.mixin;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.phantomaddons.features.slayers.ChiefSolver;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
@@ -17,6 +18,6 @@ public abstract class ChiefHideMixin {
             at = @At("HEAD"), cancellable = true)
     private void phantomaddons$hideChief(LivingEntityRenderState state, PoseStack poseStack, SubmitNodeCollector collector,
                                          CameraRenderState camera, CallbackInfo ci) {
-        if ((state.outlineColor >>> 24) == 0xFD) ci.cancel();
+        if ((state.outlineColor >>> 24) == ChiefSolver.HIDE_ALPHA) ci.cancel();
     }
 }

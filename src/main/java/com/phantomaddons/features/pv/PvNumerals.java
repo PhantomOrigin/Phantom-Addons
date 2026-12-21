@@ -21,7 +21,7 @@ final class PvNumerals {
     static boolean enabled() { return PhantomConfig.isPvArabicNumerals(); }
 
     static String convert(String text) {
-        if (text == null || text.isEmpty()) return text;
+        if (text == null || text.isEmpty() || !mayHaveNumeral(text)) return text;
         Matcher m = ROMAN.matcher(text);
         StringBuilder out = new StringBuilder();
         while (m.find()) {
@@ -32,6 +32,14 @@ final class PvNumerals {
         }
         m.appendTail(out);
         return out.toString();
+    }
+
+    private static boolean mayHaveNumeral(String text) {
+        for (int i = 0; i < text.length(); i++) {
+            char ch = text.charAt(i);
+            if (ch == 'I' || ch == 'V' || ch == 'X' || ch == 'L') return true;
+        }
+        return false;
     }
 
     private static int value(String roman) {

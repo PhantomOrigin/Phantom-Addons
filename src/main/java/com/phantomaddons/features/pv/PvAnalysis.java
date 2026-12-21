@@ -136,7 +136,7 @@ public final class PvAnalysis {
         for (MiningSetRule rule : MINING_SETS) {
             int[] bestTier = { rule.prefixes().length };
             ItemStack[] pieces = PvGear.bestArmor(all, s -> {
-                String id = PvGear.id(s);
+                String id = PvGear.baseId(s);
                 for (int i = 0; i < rule.prefixes().length; i++) {
                     if (!id.startsWith(rule.prefixes()[i])) continue;
                     bestTier[0] = Math.min(bestTier[0], i);
@@ -150,11 +150,11 @@ public final class PvAnalysis {
         }
         miningEquipment = PvGear.bestEquipment(all, s -> {
             double sc = PvGear.statSum(s, mining);
-            return PvGear.id(s).equals("DIVAN_PENDANT") ? 10_000 + sc : sc;
+            return PvGear.baseId(s).equals("DIVAN_PENDANT") ? 10_000 + sc : sc;
         });
         List<ItemStack> tools = new ArrayList<>();
-        for (ItemStack s : all) if (MINING_TOOLS.contains(PvGear.id(s))) tools.add(s);
-        tools.sort(java.util.Comparator.comparingInt((ItemStack s) -> MINING_TOOLS.indexOf(PvGear.id(s)))
+        for (ItemStack s : all) if (MINING_TOOLS.contains(PvGear.baseId(s))) tools.add(s);
+        tools.sort(java.util.Comparator.comparingInt((ItemStack s) -> MINING_TOOLS.indexOf(PvGear.baseId(s)))
                 .thenComparingDouble(s -> -PvGear.statSum(s, mining)));
         for (ItemStack s : tools) if (miningTools.size() < 2) miningTools.add(s);
 
@@ -179,7 +179,7 @@ public final class PvAnalysis {
         for (ItemStack s : hunter) anyHunter |= !s.isEmpty();
         trophyHunterArmor = anyHunter ? hunter : null;
         waterRod = PvGear.best(all, s -> PvGear.type(s).equals("FISHING ROD") && PvGear.tierIndex(s, LAVA_RODS) < 0
-                ? 1 + PvGear.statSum(s, fishing) + (PvGear.id(s).equals("GIANT_FISHING_ROD") ? 1_000_000 : 0) : 0);
+                ? 1 + PvGear.statSum(s, fishing) + (PvGear.baseId(s).equals("GIANT_FISHING_ROD") ? 1_000_000 : 0) : 0);
     }
 
     // ── Kuudra (ported from the worker's weapon/pet matchers) ─────────────────
@@ -278,10 +278,13 @@ public final class PvAnalysis {
     }
 
     private static ItemStack firstWithUltimate(PvProfileView v, String idPart, String ultimate) {
+        ItemStack found = ItemStack.EMPTY;
         for (ItemStack s : weaponPool(v)) {
-            if (PvGear.id(s).contains(idPart) && enchants(s).contains("ultimate_" + ultimate)) return s;
+            if (!PvGear.id(s).contains(idPart) || !enchants(s).contains("ultimate_" + ultimate)) continue;
+            if (PvGear.isFragged(s)) return s;
+            if (found.isEmpty()) found = s;
         }
-        return ItemStack.EMPTY;
+        return found;
     }
 
     private static ItemStack ragnarock(PvProfileView v) {
@@ -314,10 +317,15 @@ public final class PvAnalysis {
 
     private static List<ItemStack> preferInventory(PvProfileView v, String idPart) {
         List<ItemStack> inv = new ArrayList<>(), rest = new ArrayList<>();
+        List<ItemStack> fraggedInv = new ArrayList<>(), fraggedRest = new ArrayList<>();
         for (ItemStack s : weaponPool(v)) {
             if (!PvGear.id(s).contains(idPart)) continue;
-            (v.mainInventoryItems.contains(s) ? inv : rest).add(s);
+            boolean held = v.mainInventoryItems.contains(s);
+            (held ? inv : rest).add(s);
+            if (PvGear.isFragged(s)) (held ? fraggedInv : fraggedRest).add(s);
         }
+        if (!fraggedInv.isEmpty()) return fraggedInv;
+        if (!fraggedRest.isEmpty()) return fraggedRest;
         return inv.isEmpty() ? rest : inv;
     }
 

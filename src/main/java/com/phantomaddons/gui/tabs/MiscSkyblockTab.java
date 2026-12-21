@@ -2,6 +2,8 @@ package com.phantomaddons.gui.tabs;
 
 import com.phantomaddons.Edition;
 import com.phantomaddons.PhantomConfig;
+import com.phantomaddons.features.miscskyblock.AudioVisualTweaks;
+import com.phantomaddons.gui.Button;
 import com.phantomaddons.gui.PingWarning;
 import com.phantomaddons.gui.Group;
 import com.phantomaddons.gui.KeyCapture;
@@ -21,6 +23,19 @@ public final class MiscSkyblockTab {
         m.add(new RangeSlider("Other Player Scale", 1.0f, 300.0f, "%.0f%%",
                 PhantomConfig::getOtherPlayerScale, PhantomConfig::setOtherPlayerScale)
                 .withTooltip("Changes how big other players look."));
+
+        m.heading("Sounds & Particles");
+        m.add(new Button("Sound Manager", "Open", () -> m.screen().openManager(AudioVisualTweaks.Kind.SOUNDS))
+                .withTooltip("Turn any game sound up or down. Sounds this mod plays for its own features are not affected."));
+        m.add(new Button("Particle Manager", "Open", () -> m.screen().openManager(AudioVisualTweaks.Kind.PARTICLES))
+                .withTooltip("Make any particle bigger or smaller, or hide it with 0%."));
+
+        m.add(new Toggle("Sound Helper",
+                PhantomConfig::isSoundHelperEnabled, PhantomConfig::setSoundHelperEnabled)
+                .withTooltip("Lists the sounds you hear in the bottom right, like closed captions, so you can find them in the Sound Manager."));
+        m.add(new Toggle("Particle Helper",
+                PhantomConfig::isParticleHelperEnabled, PhantomConfig::setParticleHelperEnabled)
+                .withTooltip("Lists the particles spawning within 30 blocks of you in the bottom right, and how many of each."));
 
         m.heading("Gameplay");
         if (Edition.CURRENT.fullFeatureSet) {
@@ -70,5 +85,8 @@ public final class MiscSkyblockTab {
         m.add(new Toggle("Case-Insensitive Commands",
                 PhantomConfig::isCaseInsensitiveCommands, PhantomConfig::setCaseInsensitiveCommands)
                 .withTooltip("Lets commands work whatever capital letters you type."));
+        m.add(new Toggle("Party Commands",
+                PhantomConfig::isPartyCmdsEnabled, PhantomConfig::setPartyCmdsEnabled)
+                .withTooltip("Lets your party use chat commands with you."));
     }
 }

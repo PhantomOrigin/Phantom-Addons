@@ -14,7 +14,9 @@ public final class PingWarning {
 
     private PingWarning() {}
 
-    public static boolean unset() { return com.phantomaddons.utils.PingSource.unavailable(); }
+    public static boolean unset() {
+        return PhantomConfig.getPingMode() == PhantomConfig.PingMode.SET && com.phantomaddons.utils.PingSource.unavailable();
+    }
 
     public static boolean eatenTimerUsesPing() {
         return PhantomConfig.isEatenTimerEnabled() && PhantomConfig.isEatenTimerSubtractPingEnabled();

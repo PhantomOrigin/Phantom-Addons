@@ -3,6 +3,7 @@ package com.phantomaddons.mixin;
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.phantomaddons.PhantomConfig;
+import com.phantomaddons.features.slayers.ChiefSolver;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
@@ -19,7 +20,7 @@ public abstract class ChiefTintMixin {
     private int phantomaddons$tintChief(LivingEntityRenderer<?, ?, ?> self, LivingEntityRenderState state, Operation<Integer> original) {
         int base = original.call(self, state);
         if (!PhantomConfig.isSlayerChiefSolverEnabled() || !PhantomConfig.isSlayerChiefFilled()) return base;
-        if ((state.outlineColor >>> 24) != 0xFE) return base;
+        if ((state.outlineColor >>> 24) != ChiefSolver.GLOW_ALPHA) return base;
 
         int col = PhantomConfig.getSlayerChiefColor();
         float k = PhantomConfig.getSlayerChiefFillOpacity();

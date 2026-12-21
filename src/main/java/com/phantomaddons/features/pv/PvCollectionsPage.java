@@ -96,9 +96,21 @@ final class PvCollectionsPage {
         String cat = CATEGORIES[Math.min(s.innerTab(c.key()), CATEGORIES.length - 1)];
         JsonObject mine = PvJson.obj(c.m(), "collection");
 
+        JsonObject all = PvConstants.collections();
+        List<Tile> tiles = PvPageCache.get(c.v(), "collections:" + cat, () -> collectionTiles(s, c.v(), cat, mine),
+                all, PvNumerals.enabled());
+        if (tiles == null) {
+            s.text(c.g(), all == null ? "Loading collections..." : "No collections in this category.", x0, yy, PvTheme.dim(), 0.85f * es);
+            return yy - y0 + c.lh(es);
+        }
+        yy += tiles(c, tiles, x0, yy, avail);
+        return yy - y0;
+    }
+
+    private static List<Tile> collectionTiles(PvScreen s, PvProfileView v, String cat, JsonObject mine) {
         List<Tile> tiles = new ArrayList<>();
         if (cat.equals("BOSS")) {
-            JsonObject dungeons = PvJson.obj(c.m(), "dungeons", "dungeon_types");
+            JsonObject dungeons = PvJson.obj(v.member, "dungeons", "dungeon_types");
             for (Boss b : BOSSES) {
                 String f = String.valueOf(b.floor);
                 double amount = PvJson.num(dungeons, 0, "catacombs", "tier_completions", f)
@@ -106,19 +118,15 @@ final class PvCollectionsPage {
                 tiles.add(tierTile(new ItemStack(Items.WITHER_SKELETON_SKULL), b.name, amount, b.tiers,
                         "§8Floor " + b.floor + " + 2× Master Mode " + b.floor));
             }
-            JsonObject k = PvJson.obj(c.m(), "nether_island_player_data", "kuudra_completed_tiers");
+            JsonObject k = PvJson.obj(v.member, "nether_island_player_data", "kuudra_completed_tiers");
             String[] keys = { "none", "hot", "burning", "fiery", "infernal" };
             double weighted = 0;
             for (int i = 0; i < keys.length; i++) weighted += (i + 1) * PvJson.num(k, 0, keys[i]);
             tiles.add(tierTile(s.repoIcon("KUUDRA_TIER_KEY", Items.MAGMA_CREAM), "Kuudra", weighted, KUUDRA_TIERS,
                     "§8Basic ×1, Hot ×2, Burning ×3, Fiery ×4, Infernal ×5"));
         } else {
-            JsonObject all = PvConstants.collections();
-            JsonObject items = PvJson.obj(all, "collections", cat, "items");
-            if (items == null) {
-                s.text(c.g(), all == null ? "Loading collections..." : "No collections in this category.", x0, yy, PvTheme.dim(), 0.85f * es);
-                return yy - y0 + c.lh(es);
-            }
+            JsonObject items = PvJson.obj(PvConstants.collections(), "collections", cat, "items");
+            if (items == null) return null;
             for (var e : items.entrySet()) {
                 JsonObject it = e.getValue().getAsJsonObject();
                 List<Long> req = new ArrayList<>();
@@ -129,8 +137,7 @@ final class PvCollectionsPage {
                         PvJson.str(it, e.getKey(), "name"), amount, tiers, null));
             }
         }
-        yy += tiles(c, tiles, x0, yy, avail);
-        return yy - y0;
+        return tiles;
     }
 
     private static Tile tierTile(ItemStack icon, String name, double amount, long[] tiers, String note) {
@@ -161,15 +168,35 @@ final class PvCollectionsPage {
     }
     private static final int[] SLOT_THRESHOLDS = { 5, 15, 30, 50, 75, 100, 125, 150, 175, 200, 225, 250, 275, 300, 350, 400, 450, 500, 550, 600, 650 };
 
+    private record MinionData(int unique, int slots, int maxed, int total, List<Section> sections) {}
+    private record Section(String title, List<Tile> tiles) {}
+
     private static int minions(PvPages.Ctx c) {
         PvScreen s = c.s();
-        float es = c.es(), ss = 0.85f * es;
+        float es = c.es();
         int pad = PvPages.PAD;
         int x0 = c.x() + pad, y0 = c.y() + pad - c.scroll(), avail = c.w() - 2 * pad;
 
+        MinionData d = PvPageCache.get(c.v(), "minions", () -> buildMinions(s, c.v()), PvConstants.misc(), PvNumerals.enabled());
+
+        int yy = y0;
+        int third = avail / 3;
+        statBox(c, "Unique Minions", String.valueOf(d.unique), x0, yy, third - 4);
+        statBox(c, "Minion Slots", d.slots + " §8+ upgrades", x0 + third, yy, third - 4);
+        statBox(c, "Maxed Minions", d.maxed + "/" + d.total, x0 + 2 * third, yy, third - 4);
+        yy += c.lh(0.75f * es) + c.lh(es) + 18;
+
+        for (Section sec : d.sections) {
+            yy += s.title(c.g(), sec.title, x0, yy);
+            yy += tiles(c, sec.tiles, x0, yy, avail) + 6;
+        }
+        return yy - y0;
+    }
+
+    private static MinionData buildMinions(PvScreen s, PvProfileView v) {
         Map<String, Integer> highest = new HashMap<>();
         int unique = 0;
-        JsonElement crafted = PvJson.path(c.m(), "player_data", "crafted_generators");
+        JsonElement crafted = PvJson.path(v.member, "player_data", "crafted_generators");
         if (crafted != null && crafted.isJsonArray()) {
             for (JsonElement e : crafted.getAsJsonArray()) {
                 String g = e.getAsString();
@@ -192,13 +219,6 @@ final class PvCollectionsPage {
         int slots = 5;
         for (int t : SLOT_THRESHOLDS) if (unique >= t) slots++;
 
-        int yy = y0;
-        int third = avail / 3;
-        statBox(c, "Unique Minions", String.valueOf(unique), x0, yy, third - 4);
-        statBox(c, "Minion Slots", slots + " §8+ upgrades", x0 + third, yy, third - 4);
-        statBox(c, "Maxed Minions", maxed + "/" + all.size(), x0 + 2 * third, yy, third - 4);
-        yy += c.lh(0.75f * es) + c.lh(es) + 18;
-
         Map<String, List<Tile>> byType = new LinkedHashMap<>();
         for (String t : MINION_TYPES.keySet()) byType.put(t, new ArrayList<>());
         byType.put("Other", new ArrayList<>());
@@ -214,13 +234,14 @@ final class PvCollectionsPage {
                     have >= max, have == 0, List.of("§e" + name, "§7Highest crafted: §e" + (have == 0 ? "None" : "Tier " + PvPages.roman(have)),
                     "§7Max tier: §e" + PvPages.roman(max))));
         }
+        List<Section> sections = new ArrayList<>();
         for (var e : byType.entrySet()) {
             if (e.getValue().isEmpty()) continue;
             e.getValue().sort((a, b) -> a.name.compareTo(b.name));
-            yy += s.title(c.g(), e.getKey() + " §7(" + e.getValue().stream().filter(t -> !t.dim).count() + "/" + e.getValue().size() + ")", x0, yy);
-            yy += tiles(c, e.getValue(), x0, yy, avail) + 6;
+            sections.add(new Section(e.getKey() + " §7(" + e.getValue().stream().filter(t -> !t.dim).count() + "/" + e.getValue().size() + ")",
+                    e.getValue()));
         }
-        return yy - y0;
+        return new MinionData(unique, slots, maxed, all.size(), sections);
     }
 
     private static void statBox(PvPages.Ctx c, String label, String value, int x, int y, int w) {
@@ -241,17 +262,12 @@ final class PvCollectionsPage {
         return HEADS.computeIfAbsent(texture, PvItems::head);
     }
 
-    private static int bestiary(PvPages.Ctx c) {
-        PvScreen s = c.s();
-        float es = c.es();
-        int pad = PvPages.PAD;
-        int x0 = c.x() + pad, y0 = c.y() + pad - c.scroll(), avail = c.w() - 2 * pad;
-        JsonObject consts = PvConstants.bestiary();
-        if (consts == null) {
-            s.text(c.g(), "Loading bestiary data...", x0, y0, PvTheme.dim(), 0.85f * es);
-            return c.lh(es);
-        }
-        JsonObject kills = PvJson.obj(c.m(), "bestiary", "kills");
+    private record BestiaryData(List<String> labels, List<Family> fams, int totalTiers, int unlocked, int completed) {}
+
+    private record Shown(List<Family> families, boolean grouped, List<Tile> tiles, List<Section> groups) {}
+
+    private static BestiaryData buildBestiary(PvScreen s, PvProfileView v, JsonObject consts) {
+        JsonObject kills = PvJson.obj(v.member, "bestiary", "kills");
         JsonObject brackets = PvJson.obj(consts, "brackets");
 
         List<String> islandKeys = new ArrayList<>();
@@ -285,32 +301,12 @@ final class PvCollectionsPage {
                 if (f.maxed()) completed++;
             }
         }
-        int families = fams.size();
+        return new BestiaryData(labels, fams, totalTiers, unlocked, completed);
+    }
 
-        int yy = y0;
-        int third = avail / 3;
-        statBox(c, "Bestiary Level", String.format(Locale.ROOT, "%.1f", totalTiers / 10.0), x0, yy, third - 4);
-        statBox(c, "Families Unlocked", unlocked + "/" + families, x0 + third, yy, third - 4);
-        statBox(c, "Families Completed", completed + "/" + families, x0 + 2 * third, yy, third - 4);
-        yy += c.lh(0.75f * es) + c.lh(es) + 14;
-        s.text(c.g(), "§7Family tiers: §r" + totalTiers, x0, yy, PvTheme.text(), 0.85f * es);
-        yy += c.lh(0.85f * es) + 8;
-
-        yy += s.searchBox(c.g(), c.key(), "Search bestiary families or locations", x0, yy, avail, c.mx(), c.my()) + 6;
-        String query = s.search(c.key()).trim().toLowerCase(Locale.ROOT);
-
-        int inProgress = 0, notStarted = 0;
-        for (Family f : fams) {
-            if (!f.started()) notStarted++;
-            else if (!f.maxed()) inProgress++;
-        }
-        String[] views = { "All §7(" + families + ")", "In Progress §7(" + inProgress + ")", "Maxed §7(" + completed + ")",
-                "Not Started §7(" + notStarted + ")", "By Location" };
-        yy += s.innerTabsRow(c.g(), c.key(), views, x0, yy, avail, c.mx(), c.my()) + 8;
-        int view = Math.min(s.innerTab(c.key()), views.length - 1);
-
+    private static Shown bestiaryShown(BestiaryData d, String query, int view) {
         List<Family> shown = new ArrayList<>();
-        for (Family f : fams) {
+        for (Family f : d.fams) {
             if (!query.isEmpty()) {
                 if (f.name.toLowerCase(Locale.ROOT).contains(query) || f.location.toLowerCase(Locale.ROOT).contains(query)) shown.add(f);
                 continue;
@@ -333,6 +329,66 @@ final class PvCollectionsPage {
         } else {
             shown.sort(byLevel);
         }
+        List<Tile> tiles = new ArrayList<>();
+        List<Section> groups = new ArrayList<>();
+        if (!grouped) {
+            for (Family f : shown) tiles.add(tileOf(f));
+        } else {
+            for (int i = 0; i < d.labels.size(); i++) {
+                List<Tile> here = new ArrayList<>();
+                int count = 0, done = 0;
+                for (Family f : shown) {
+                    if (f.island != i) continue;
+                    count++;
+                    if (f.maxed()) done++;
+                    here.add(tileOf(f));
+                }
+                if (count > 0) groups.add(new Section(d.labels.get(i) + " §7" + done + "/" + count + " maxed", here));
+            }
+        }
+        return new Shown(shown, grouped, tiles, groups);
+    }
+
+    private static int bestiary(PvPages.Ctx c) {
+        PvScreen s = c.s();
+        float es = c.es();
+        int pad = PvPages.PAD;
+        int x0 = c.x() + pad, y0 = c.y() + pad - c.scroll(), avail = c.w() - 2 * pad;
+        JsonObject consts = PvConstants.bestiary();
+        if (consts == null) {
+            s.text(c.g(), "Loading bestiary data...", x0, y0, PvTheme.dim(), 0.85f * es);
+            return c.lh(es);
+        }
+        BestiaryData d = PvPageCache.get(c.v(), "bestiary", () -> buildBestiary(s, c.v(), consts), consts, PvNumerals.enabled());
+        List<String> labels = d.labels;
+        int families = d.fams.size();
+
+        int yy = y0;
+        int third = avail / 3;
+        statBox(c, "Bestiary Level", String.format(Locale.ROOT, "%.1f", d.totalTiers / 10.0), x0, yy, third - 4);
+        statBox(c, "Families Unlocked", d.unlocked + "/" + families, x0 + third, yy, third - 4);
+        statBox(c, "Families Completed", d.completed + "/" + families, x0 + 2 * third, yy, third - 4);
+        yy += c.lh(0.75f * es) + c.lh(es) + 14;
+        s.text(c.g(), "§7Family tiers: §r" + d.totalTiers, x0, yy, PvTheme.text(), 0.85f * es);
+        yy += c.lh(0.85f * es) + 8;
+
+        yy += s.searchBox(c.g(), c.key(), "Search bestiary families or locations", x0, yy, avail, c.mx(), c.my()) + 6;
+        String query = s.search(c.key()).trim().toLowerCase(Locale.ROOT);
+
+        int inProgress = 0, notStarted = 0;
+        for (Family f : d.fams) {
+            if (!f.started()) notStarted++;
+            else if (!f.maxed()) inProgress++;
+        }
+        String[] views = { "All §7(" + families + ")", "In Progress §7(" + inProgress + ")", "Maxed §7(" + d.completed + ")",
+                "Not Started §7(" + notStarted + ")", "By Location" };
+        yy += s.innerTabsRow(c.g(), c.key(), views, x0, yy, avail, c.mx(), c.my()) + 8;
+        int view = Math.min(s.innerTab(c.key()), views.length - 1);
+
+        final int viewTab = view;
+        Shown sh = PvPageCache.get(c.v(), "bestiary.shown", () -> bestiaryShown(d, query, viewTab), d, query, viewTab);
+        List<Family> shown = sh.families;
+        boolean grouped = sh.grouped;
 
         if (shown.isEmpty()) {
             s.text(c.g(), query.isEmpty() ? "Nothing here yet." : "No bestiary families match \"" + query + "\".",
@@ -340,23 +396,13 @@ final class PvCollectionsPage {
             return yy - y0 + c.lh(0.85f * es);
         }
         if (!grouped) {
-            List<Tile> tiles = new ArrayList<>();
-            for (Family f : shown) tiles.add(tileOf(f));
-            yy += tiles(c, tiles, x0, yy, avail);
+            yy += tiles(c, sh.tiles, x0, yy, avail);
             return yy - y0;
         }
-        for (int i = 0; i < islandKeys.size(); i++) {
-            final int island = i;
-            List<Family> here = new ArrayList<>();
-            for (Family f : shown) if (f.island == island) here.add(f);
-            if (here.isEmpty()) continue;
-            int done = 0;
-            for (Family f : here) if (f.maxed()) done++;
-            s.text(c.g(), labels.get(i) + " §7" + done + "/" + here.size() + " maxed", x0, yy, PvTheme.accent(), 0.9f * es);
+        for (Section g : sh.groups) {
+            s.text(c.g(), g.title, x0, yy, PvTheme.accent(), 0.9f * es);
             yy += c.lh(0.9f * es) + 4;
-            List<Tile> tiles = new ArrayList<>();
-            for (Family f : here) tiles.add(tileOf(f));
-            yy += tiles(c, tiles, x0, yy, avail) + 6;
+            yy += tiles(c, g.tiles, x0, yy, avail) + 6;
         }
         return yy - y0;
     }

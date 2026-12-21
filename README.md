@@ -24,7 +24,7 @@
   <a href="https://ko-fi.com/L4L8234BMK"><img alt="ko-fi" src="https://ko-fi.com/img/githubbutton_sm.svg"></a>
 </div>
 
-<p align="center">Supported Minecraft versions: <b>26.1.x</b>, <b>26.2</b> and <b>26.3</b></p>
+<p align="center">Supported Minecraft versions: <b>26.1.x</b>, <b>26.2</b>, <b>26.3</b> and <b>26.4.x</b></p>
 
 ---
 
@@ -137,6 +137,7 @@
 - Tux Warning
 - Ichor Radius
 - Show Cannon Hitboxes
+- Fire Veil Overlay
 </details>
 
 <details>
@@ -165,6 +166,8 @@
 - Nucleus Route Helper
 - Enderman Laser Prediction
 - T5 Wolf Chief Solver
+- Sound Manager (toggles and volume)
+- Particle Manager (toggles, size, opacity, distance from player hiding)
 </details>
 
 ---

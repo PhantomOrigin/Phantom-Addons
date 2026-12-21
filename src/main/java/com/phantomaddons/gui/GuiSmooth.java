@@ -1,7 +1,5 @@
 package com.phantomaddons.gui;
 
-import com.phantomaddons.PhantomConfig;
-
 public final class GuiSmooth {
 
     private static boolean active;
@@ -12,7 +10,13 @@ public final class GuiSmooth {
 
     public static boolean begin() {
         boolean prev = active;
-        active = PhantomConfig.isUiSmoothScaling();
+        active = true;
+        return prev;
+    }
+
+    public static boolean pause() {
+        boolean prev = active;
+        active = false;
         return prev;
     }
 

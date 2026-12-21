@@ -9,6 +9,9 @@ import java.util.List;
 
 public final class ChiefSolver {
 
+    public static final int GLOW_ALPHA = 0xFC;
+    public static final int HIDE_ALPHA = 0xFD;
+
     private static final double RISE_STEP       = 0.8;
     private static final double FLY_SPEED       = 0.3;   // blocks per tick
     private static final double HEADING_COS     = 0.9;

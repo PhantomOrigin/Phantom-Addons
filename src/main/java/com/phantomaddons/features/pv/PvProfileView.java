@@ -240,7 +240,7 @@ public final class PvProfileView {
 
     private static <T> List<T> parallel(List<java.util.function.Supplier<T>> jobs) {
         List<java.util.concurrent.CompletableFuture<T>> fs = new ArrayList<>();
-        for (var job : jobs) fs.add(java.util.concurrent.CompletableFuture.supplyAsync(job));
+        for (var job : jobs) fs.add(java.util.concurrent.CompletableFuture.supplyAsync(job, PvItems.LOADER));
         List<T> out = new ArrayList<>();
         for (var fut : fs) out.add(fut.join());
         return out;

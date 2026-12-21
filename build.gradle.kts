@@ -1,7 +1,7 @@
 import java.util.zip.ZipFile
 
 plugins {
-    id("net.fabricmc.fabric-loom") version "1.17.18"
+    id("net.fabricmc.fabric-loom") version "1.20.2"
     id("maven-publish")
 }
 
@@ -81,6 +81,9 @@ if (editionKey == "standard") {
 val isLegacyRendering = sc.current.parsed < "26.2"
 // 26.3 reworked first-person rendering, so the held item mixins come in two versions.
 val usesNewFirstPerson = sc.current.parsed >= "26.3"
+// The smooth GUI fill reaches vanilla's pipeline list through an accessor, which 26.4 doesn't have (or need).
+val needsPipelineAccessor = sc.current.parsed < "26.4"
+val usesSlotWidgets = sc.current.parsed >= "26.4"
 
 sourceSets.main {
     java {
@@ -92,6 +95,10 @@ sourceSets.main {
         } else {
             exclude("com/phantomaddons/mixin/WorldRendererMixin.java")
         }
+        // 26.4 rebuilt container screens around slot widgets, so it has its own copy of the container screen mixin.
+        if (usesSlotWidgets) exclude("com/phantomaddons/mixin/HandledScreenMixin.java")
+        else exclude("com/phantomaddons/mixin/HandledScreenMixin264.java")
+        if (!needsPipelineAccessor) exclude("com/phantomaddons/mixin/RenderPipelinesAccessor.java")
         if (usesNewFirstPerson) {
             exclude("com/phantomaddons/mixin/HeldItemRendererMixin.java")
             exclude("com/phantomaddons/mixin/ItemRendererScaleMixin.java")
@@ -114,6 +121,8 @@ tasks.processResources {
     inputs.property("edition", editionLabel)
     inputs.property("legacyRendering", isLegacyRendering)
     inputs.property("devBuild", devBuild)
+    inputs.property("pipelineAccessor", needsPipelineAccessor)
+    inputs.property("slotWidgets", usesSlotWidgets)
     inputs.property("minecraftCompat", minecraftCompat)
     filesMatching("fabric.mod.json") {
         expand("version" to modVersion, "minecraft_compat" to minecraftCompat)
@@ -129,6 +138,22 @@ tasks.processResources {
     if (devBuild) {
         filesMatching("phantomaddons.mixins.json") {
             filter { line -> line.replace("\"UseItemMixin\",", "\"UseItemMixin\",\n    \"TentacleLogPacketMixin\",\n    \"TentacleLogPingMixin\",") }
+        }
+    }
+    if (!needsPipelineAccessor) {
+        filesMatching("phantomaddons.mixins.json") {
+            filter { line ->
+                when {
+                    line.contains("\"GuiSmoothMixin\"") -> "    \"GuiSmoothMixin\""
+                    line.contains("\"RenderPipelinesAccessor\"") -> ""
+                    else -> line
+                }
+            }
+        }
+    }
+    if (usesSlotWidgets) {
+        filesMatching("phantomaddons.mixins.json") {
+            filter { line -> line.replace("\"HandledScreenMixin\"", "\"HandledScreenMixin264\"") }
         }
     }
     if (usesNewFirstPerson) {

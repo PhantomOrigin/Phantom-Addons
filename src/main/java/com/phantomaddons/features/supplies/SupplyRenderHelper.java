@@ -32,21 +32,19 @@ public final class SupplyRenderHelper {
     private static final int OUTLINE_A = 200;
     private static final int FILL_A    = 13;  // ~5% opacity
 
-    private static final int PH_R = 255, PH_G = 255, PH_B = 255;
-    private static final int PH_A = 160;
 
     private static final float  ROD_RADIUS   = 5.0f;
     private static final int    CIRCLE_SEGS  = 48;
-    private static final double LAVA_SURFACE = 75.0; // supply crates always sit at this Y
+    private static final float  CIRCLE_LINE_WIDTH = 3.0f;
+    private static final double CIRCLE_Y = 75.05;
 
     private SupplyRenderHelper() {}
 
     public static void render(PoseStack matrices, Camera camera, float tickDelta) {
         boolean showHitbox     = PhantomConfig.isSupplyHitboxEnabled();
         boolean showRodRadius  = PhantomConfig.isSupplyRodRadiusEnabled();
-        boolean showPearlHitbox = PhantomConfig.isSupplyPearlHitboxEnabled();
 
-        if (!showHitbox && !showRodRadius && !showPearlHitbox) return;
+        if (!showHitbox && !showRodRadius) return;
         if (!KuudraPhaseTracker.isSupplyCollectionPhase()) return;
 
         Minecraft mc = Minecraft.getInstance();
@@ -73,9 +71,9 @@ public final class SupplyRenderHelper {
         //? if <26.2 {
         /*MultiBufferSource.BufferSource imm = mc.renderBuffers().bufferSource();
 
-        if (showHitbox || showPearlHitbox) {
+        if (showHitbox) {
             for (Zombie z : zombies) {
-                AABB bb = z.getBoundingBox();
+                AABB bb = SupplyPullPredictor.shiftBox(z, z.getBoundingBox(), tickDelta);
                 double x1 = bb.minX - camPos.x, y1 = bb.minY - camPos.y, z1 = bb.minZ - camPos.z;
                 double x2 = bb.maxX - camPos.x, y2 = bb.maxY - camPos.y, z2 = bb.maxZ - camPos.z;
 
@@ -86,20 +84,16 @@ public final class SupplyRenderHelper {
                             x1, y1, z1, x2, y2, z2, LB_R, LB_G, LB_B, FILL_A);
                 }
 
-                if (showPearlHitbox) {
-                    addOutline(imm.getBuffer(RenderTypes.lines()), m,
-                            x1, y1, z1, x2, y2, z2, PH_R, PH_G, PH_B, PH_A);
-                }
             }
             imm.endBatch();
         }
 
         if (showRodRadius && !zombies.isEmpty()) {
             Vec3 bobberInLava = getBobberPosInLava(mc);
-            List<Vec3> centers = clusterCenters(zombies);
+            List<Vec3> centers = clusterCenters(zombies, tickDelta);
             VertexConsumer lines = imm.getBuffer(RenderTypes.lines());
             for (Vec3 ctr : centers) {
-                double drawY = Math.max(ctr.y, LAVA_SURFACE);
+                double drawY = CIRCLE_Y;
                 boolean inRange = bobberInLava != null && isWithinRadiusXZ(bobberInLava, ctr, ROD_RADIUS);
                 int r = inRange ? RD_R : LB_R;
                 int g = inRange ? RD_G : LB_G;
@@ -114,9 +108,9 @@ public final class SupplyRenderHelper {
         SubmitNodeCollector collector = WorldRenderCollector.get();
         if (collector == null) return;
 
-        if (showHitbox || showPearlHitbox) {
+        if (showHitbox) {
             for (Zombie z : zombies) {
-                AABB bb = z.getBoundingBox();
+                AABB bb = SupplyPullPredictor.shiftBox(z, z.getBoundingBox(), tickDelta);
                 double x1 = bb.minX - camPos.x, y1 = bb.minY - camPos.y, z1 = bb.minZ - camPos.z;
                 double x2 = bb.maxX - camPos.x, y2 = bb.maxY - camPos.y, z2 = bb.maxZ - camPos.z;
 
@@ -126,9 +120,6 @@ public final class SupplyRenderHelper {
                 collector.submitCustomGeometry(matrices, RenderTypes.lines(), (pose, vc) -> {
                     if (showHitbox) {
                         addOutline(vc, m, x1, y1, z1, x2, y2, z2, LB_R, LB_G, LB_B, OUTLINE_A);
-                    }
-                    if (showPearlHitbox) {
-                        addOutline(vc, m, x1, y1, z1, x2, y2, z2, PH_R, PH_G, PH_B, PH_A);
                     }
                 });
 
@@ -143,9 +134,9 @@ public final class SupplyRenderHelper {
 
         if (showRodRadius && !zombies.isEmpty()) {
             Vec3 bobberInLava = getBobberPosInLava(mc);
-            List<Vec3> centers = clusterCenters(zombies);
+            List<Vec3> centers = clusterCenters(zombies, tickDelta);
             for (Vec3 ctr : centers) {
-                double drawY = Math.max(ctr.y, LAVA_SURFACE);
+                double drawY = CIRCLE_Y;
                 boolean inRange = bobberInLava != null && isWithinRadiusXZ(bobberInLava, ctr, ROD_RADIUS);
                 int r = inRange ? RD_R : LB_R;
                 int g = inRange ? RD_G : LB_G;
@@ -180,19 +171,19 @@ public final class SupplyRenderHelper {
         return dx * dx + dz * dz <= (double) radius * radius;
     }
 
-    private static List<Vec3> clusterCenters(List<Zombie> zombies) {
+    private static List<Vec3> clusterCenters(List<Zombie> zombies, float tickDelta) {
         boolean[] used = new boolean[zombies.size()];
         List<Vec3> centers = new ArrayList<>();
         for (int i = 0; i < zombies.size(); i++) {
             if (used[i]) continue;
-            Vec3 seed = zombies.get(i).position();
+            Vec3 seed = SupplyPullPredictor.shiftPos(zombies.get(i), zombies.get(i).position(), tickDelta);
             double sx = seed.x, sy = seed.y, sz = seed.z;
             int count = 1;
             used[i] = true;
             for (int j = i + 1; j < zombies.size(); j++) {
                 if (used[j]) continue;
-                if (seed.distanceTo(zombies.get(j).position()) <= 3.5) {
-                    Vec3 p = zombies.get(j).position();
+                if (seed.distanceTo(SupplyPullPredictor.shiftPos(zombies.get(j), zombies.get(j).position(), tickDelta)) <= 3.5) {
+                    Vec3 p = SupplyPullPredictor.shiftPos(zombies.get(j), zombies.get(j).position(), tickDelta);
                     sx += p.x; sy += p.y; sz += p.z;
                     count++;
                     used[j] = true;
@@ -275,8 +266,12 @@ public final class SupplyRenderHelper {
             float z0 = (float)(cz + radius * Math.sin(a0));
             float x1 = (float)(cx + radius * Math.cos(a1));
             float z1 = (float)(cz + radius * Math.sin(a1));
-            vc.addVertex(m, x0, (float)cy, z0).setColor(r, g, b, a).setNormal(0f, 1f, 0f).setLineWidth(3.0f);
-            vc.addVertex(m, x1, (float)cy, z1).setColor(r, g, b, a).setNormal(0f, 1f, 0f).setLineWidth(3.0f);
+            float dx = x1 - x0, dz = z1 - z0;
+            float len = (float) Math.sqrt(dx * dx + dz * dz);
+            if (len == 0f) continue;
+            float nx = dx / len, nz = dz / len;
+            vc.addVertex(m, x0, (float)cy, z0).setColor(r, g, b, a).setNormal(nx, 0f, nz).setLineWidth(CIRCLE_LINE_WIDTH);
+            vc.addVertex(m, x1, (float)cy, z1).setColor(r, g, b, a).setNormal(nx, 0f, nz).setLineWidth(CIRCLE_LINE_WIDTH);
         }
     }
 }

@@ -14,35 +14,47 @@ import net.minecraft.client.renderer.FirstPersonHandsAndItemsRenderer;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
 import net.minecraft.client.renderer.state.level.FirstPersonHandsAndItemsRenderState;
+import net.minecraft.client.renderer.state.level.PlayerRenderState;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
+import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(FirstPersonHandsAndItemsRenderer.class)
 public class FirstPersonHandsMixin {
 
+    private static boolean kuudrahelper$posePushed = false;
+
     @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
     private float kuudrahelper$noEquipAnim(float equipProgress,
-                                           @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state) {
-        if (!PhantomConfig.isItemCustomizationEnabled()) return equipProgress;
+                                           @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state,
+                                           @Local(argsOnly = true) InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !PhantomConfig.isItemCustomizationEnabled()) return equipProgress;
         ItemTransformSettings s = ItemCustomization.resolveSettings(state.mainHandItem);
         if (s == null || !s.noEquipAnimation) return equipProgress;
         return 0f;
     }
 
-    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private PoseStack kuudrahelper$applyPosRot(PoseStack matrices,
-                                               @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state,
-                                               @Local(argsOnly = true, ordinal = 0) float partialTick,
-                                               @Local(argsOnly = true, ordinal = 2) float swingProgress) {
-        if (!PhantomConfig.isItemCustomizationEnabled()) return matrices;
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
+    private void kuudrahelper$applyPosRot(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state,
+                                          float partialTick, float xRot, InteractionHand hand, float swingProgress,
+                                          ItemStack stack, float equipProgress, PoseStack matrices,
+                                          SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        kuudrahelper$posePushed = false;
+        if (hand != InteractionHand.MAIN_HAND || !PhantomConfig.isItemCustomizationEnabled()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return matrices;
+        if (mc.player == null) return;
 
         ItemTransformSettings s = ItemCustomization.resolveSettings(state.mainHandItem);
-        if (s == null) return matrices;
+        if (s == null) return;
+
+        matrices.pushPose();
+        kuudrahelper$posePushed = true;
 
         if (s.posX != 0 || s.posY != 0 || s.posZ != 0)
             matrices.translate(s.posX, s.posY, s.posZ);
@@ -74,8 +86,17 @@ public class FirstPersonHandsMixin {
             matrices.rotate(Axis.YP.rotationDegrees(-((viewY - yBob) * 0.1f)));
             matrices.rotate(Axis.XP.rotationDegrees(-((viewX - xBob) * 0.1f)));
         }
+    }
 
-        return matrices;
+    @Inject(method = "submitArmWithItem", at = @At("RETURN"))
+    private void kuudrahelper$popPosRot(PlayerRenderState playerState, FirstPersonHandsAndItemsRenderState state,
+                                        float partialTick, float xRot, InteractionHand hand, float swingProgress,
+                                        ItemStack stack, float equipProgress, PoseStack matrices,
+                                        SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        if (kuudrahelper$posePushed) {
+            kuudrahelper$posePushed = false;
+            matrices.popPose();
+        }
     }
 
     @WrapOperation(method = "submitArmWithItem",
@@ -83,8 +104,9 @@ public class FirstPersonHandsMixin {
                     target = "Lnet/minecraft/client/renderer/item/ItemStackRenderState;submit(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/SubmitNodeCollector;III)V"))
     private void kuudrahelper$scaleItem(ItemStackRenderState itemState, PoseStack matrices, SubmitNodeCollector collector,
                                         int light, int overlay, int outlineColor, Operation<Void> original,
-                                        @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state) {
-        if (PhantomConfig.isItemCustomizationEnabled()) {
+                                        @Local(argsOnly = true) FirstPersonHandsAndItemsRenderState state,
+                                        @Local(argsOnly = true) InteractionHand hand) {
+        if (hand == InteractionHand.MAIN_HAND && PhantomConfig.isItemCustomizationEnabled()) {
             ItemTransformSettings s = ItemCustomization.resolveSettings(state.mainHandItem);
             if (s != null) {
                 float sc = (s.scale > 0.001f) ? s.scale : 1f;

@@ -9,7 +9,7 @@ import com.phantomaddons.gui.KeyCapture;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.OptionalIntInput;
 import com.phantomaddons.gui.RangeSlider;
-import com.phantomaddons.gui.Slider;
+import com.phantomaddons.gui.RgbInput;
 import com.phantomaddons.gui.Toggle;
 
 public final class MiscKuudraTab {
@@ -117,23 +117,58 @@ public final class MiscKuudraTab {
                 PhantomConfig::isAutoRequeueMessageEnabled, PhantomConfig::setAutoRequeueMessageEnabled)
                 .withTooltip("Sends a message in party chat when it requeues."));
         m.add(autoRequeue);
-        m.heading("Hiding and extras");
+        m.heading("Render");
         m.add(new Toggle("Hide Damage Title",
                 PhantomConfig::isHideDamageTitleEnabled, PhantomConfig::setHideDamageTitleEnabled)
                 .withTooltip("Hides the damage titles on your screen."));
-        m.add(new Toggle("Hollow Wand Announcer",
-                PhantomConfig::isHollowWandEnabled, PhantomConfig::setHollowWandEnabled)
-                .withTooltip("Tells your party when you use a Hollow Wand."));
         Group hideBossBar = m.group("Hide Boss Bar", PhantomConfig::isHideBossBarEnabled, PhantomConfig::setHideBossBarEnabled)
                 .withTooltip("Hides the boss health bar at the top of the screen.");
         hideBossBar.add(new Toggle("Only In Kuudra",
                 PhantomConfig::isHideBossBarOnlyInKuudra, PhantomConfig::setHideBossBarOnlyInKuudra)
                 .withTooltip("Only hides it inside Kuudra."));
         m.add(hideBossBar);
-
         m.add(new Toggle("Hide Elle Dialogue",
                 PhantomConfig::isHideElleDialogueEnabled, PhantomConfig::setHideElleDialogue)
                 .withTooltip("Hides Elle's chat messages."));
+        Group as = m.group("Hide Irrelevant Armor Stands", PhantomConfig::isHideArmorStandsEnabled, PhantomConfig::setHideArmorStandsEnabled)
+                .withTooltip("Hides armor stands you don't need to see.");
+        as.add(new Toggle("Build Area",
+                PhantomConfig::isHideArmorStandsBuild, PhantomConfig::setHideArmorStandsBuild)
+                .withTooltip("Hides armor stands at the build area."));
+        as.add(new Toggle("Right Cannon",
+                PhantomConfig::isHideArmorStandsRightCannon, PhantomConfig::setHideArmorStandsRightCannon)
+                .withTooltip("Hides armor stands at the right cannon."));
+        as.add(new Toggle("Left Cannon",
+                PhantomConfig::isHideArmorStandsLeftCannon, PhantomConfig::setHideArmorStandsLeftCannon)
+                .withTooltip("Hides armor stands at the left cannon."));
+        as.add(new Toggle("Shop",
+                PhantomConfig::isHideArmorStandsShop, PhantomConfig::setHideArmorStandsShop)
+                .withTooltip("Hides armor stands at the shop."));
+        as.add(new Toggle("Others",
+                PhantomConfig::isHideArmorStandsOthers, PhantomConfig::setHideArmorStandsOthers)
+                .withTooltip("Hides all other armor stands, including rat pets."));
+        m.add(as);
+
+        Group ch = m.group("Show Cannon Hitboxes", PhantomConfig::isCannonHitboxesEnabled, PhantomConfig::setCannonHitboxesEnabled)
+                .withTooltip("Shows boxes around the cannons.");
+        ch.add(new Toggle("Left Cannon",
+                PhantomConfig::isCannonHitboxesLeftEnabled, PhantomConfig::setCannonHitboxesLeftEnabled)
+                .withTooltip("Shows the left cannon's hitbox."));
+        ch.add(new Toggle("Right Cannon",
+                PhantomConfig::isCannonHitboxesRightEnabled, PhantomConfig::setCannonHitboxesRightEnabled)
+                .withTooltip("Shows the right cannon's hitbox."));
+        m.add(ch);
+
+        Group veil = m.group("Fire Veil Overlay", PhantomConfig::isFireVeilOverlayEnabled, PhantomConfig::setFireVeilOverlayEnabled)
+                .withTooltip("Shows the ring on the ground where the Fire Veil Wand burns mobs while it is active.");
+        veil.add(new RgbInput("Colour",
+                PhantomConfig::getFireVeilOverlayColor, PhantomConfig::setFireVeilOverlayColor));
+        m.add(veil);
+
+        m.heading("Extras");
+        m.add(new Toggle("Hollow Wand Announcer",
+                PhantomConfig::isHollowWandEnabled, PhantomConfig::setHollowWandEnabled)
+                .withTooltip("Tells your party when you use a Hollow Wand."));
         Group etherwarpLavaBlock = m.group("Etherwarp Lava Block", PhantomConfig::isEtherwarpLavaBlockEnabled, v -> { if (v != PhantomConfig.isEtherwarpLavaBlockEnabled()) PhantomConfig.toggleEtherwarpLavaBlock(); })
                 .withTooltip("Stops you etherwarping into lava.");
         etherwarpLavaBlock.add(new Toggle("Only In Kuudra",
@@ -143,17 +178,6 @@ public final class MiscKuudraTab {
         m.add(new Toggle("Chest Tracker HUD",
                 PhantomConfig::isChestTrackerVisible, PhantomConfig::setChestTrackerVisible)
                 .withTooltip("Shows your chest tracking on screen."));
-
-        Group explosion = m.group("Exploison Hider", PhantomConfig::isExplosionFilterEnabled, PhantomConfig::setExplosionFilterEnabled)
-                .withTooltip("Hides explosion effects.");
-        explosion.add(new Slider("Hide Radius",
-                PhantomConfig::getExplosionHideRadiusRaw, PhantomConfig::setExplosionHideRadius, "")
-                .withTooltip("How close an explosion has to be to get hidden."));
-        m.add(explosion);
-
-        m.add(new Toggle("Party Commands",
-                PhantomConfig::isPartyCmdsEnabled, PhantomConfig::setPartyCmdsEnabled)
-                .withTooltip("Lets your party use chat commands with you."));
 
         if (RemoteFeatureGate.isEnabled()) {
             Group shitters = m.group("Shitter List", PhantomConfig::isShitterHighlightEnabled, PhantomConfig::setShitterHighlightEnabled)
@@ -218,5 +242,6 @@ public final class MiscKuudraTab {
                     .withTooltip("The weakest Kuudra talisman a player needs; a better one also counts."));
             m.add(autoKick);
         }
+
     }
 }

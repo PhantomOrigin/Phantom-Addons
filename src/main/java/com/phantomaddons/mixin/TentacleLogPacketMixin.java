@@ -11,7 +11,6 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-/** Developer builds only: tells the tentacle log when the server moves or pushes you, and what time it says it is. */
 @Mixin(ClientPacketListener.class)
 public class TentacleLogPacketMixin {
 
@@ -32,6 +31,10 @@ public class TentacleLogPacketMixin {
 
     @Inject(method = "handleExplosion", at = @At("TAIL"))
     private void phantomaddons$logKnockback(ClientboundExplodePacket packet, CallbackInfo ci) {
+        //? if <26.4 {
         packet.playerKnockback().ifPresent(TentacleCancelLog::onKnockback);
+        //?} else {
+        /*;
+        *///?}
     }
 }

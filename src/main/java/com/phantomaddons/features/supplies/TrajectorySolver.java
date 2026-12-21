@@ -100,6 +100,42 @@ public final class TrajectorySolver {
         return false;
     }
 
+    public interface MovingBoxes {
+        int count();
+        AABB at(int index, int step);
+    }
+
+    public record EntityHit(int step, int index, Vec3 point) {}
+
+    public static EntityHit firstEntityHit(Vec3 spawn, Vec3 aimDir, MovingBoxes boxes, double margin, int maxSteps) {
+        int n = boxes.count();
+        for (int b = 0; b < n; b++) {
+            if (boxes.at(b, 0).inflate(margin).contains(spawn)) return new EntityHit(0, b, spawn);
+        }
+        double vx = SPEED * aimDir.x;
+        double vy = SPEED * aimDir.y;
+        double vz = SPEED * aimDir.z;
+        double x = spawn.x, y = spawn.y, z = spawn.z;
+        for (int i = 1; i <= maxSteps; i++) {
+            vy -= GRAVITY;
+            vx *= DRAG; vy *= DRAG; vz *= DRAG;
+            Vec3 from = new Vec3(x, y, z);
+            x += vx; y += vy; z += vz;
+            Vec3 to = new Vec3(x, y, z);
+            EntityHit best = null;
+            double bestSq = Double.MAX_VALUE;
+            for (int b = 0; b < n; b++) {
+                java.util.Optional<Vec3> p = boxes.at(b, i).inflate(margin).clip(from, to);
+                if (p.isPresent()) {
+                    double d = p.get().distanceToSqr(from);
+                    if (d < bestSq) { bestSq = d; best = new EntityHit(i, b, p.get()); }
+                }
+            }
+            if (best != null) return best;
+        }
+        return null;
+    }
+
     public static long estimateFlightMs(Vec3 spawn, Vec3 aimDir, Vec3 target) {
         double dx   = target.x - spawn.x;
         double dz   = target.z - spawn.z;

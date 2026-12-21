@@ -62,6 +62,12 @@ public class PhantomAddons implements ClientModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("phantomaddons");
 
     private static boolean openGuiNextTick = false;
+    private static com.phantomaddons.features.miscskyblock.AudioVisualTweaks.Kind openManagerKind = null;
+
+    public static void openManagerNextTick(com.phantomaddons.features.miscskyblock.AudioVisualTweaks.Kind kind) {
+        openManagerKind = kind;
+        openGuiNextTick = true;
+    }
     private static boolean openGuiKeyPrevDown = false;
 
     @Override
@@ -142,6 +148,7 @@ public class PhantomAddons implements ClientModInitializer {
         NotificationHud.register();
         com.phantomaddons.features.misckuudra.TuxedoWarning.register();
         com.phantomaddons.features.misckuudra.KickedTimerHud.register();
+        com.phantomaddons.features.miscskyblock.HelperHuds.register();
         CratePriority.register();
         com.phantomaddons.features.supplies.tentaclewarn.TentacleGrabWarningHud.register();
         com.phantomaddons.features.supplies.tentaclereach.TentacleReachWarningHud.register();
@@ -183,6 +190,8 @@ public class PhantomAddons implements ClientModInitializer {
             if (!overlay && isInSuppliesPhase()) NoPre.onChat(raw);
             if (!overlay) NoPreAnnounce.onChat(raw);
             if (!overlay) DoublePearlCoords.onChat(raw);
+            if (!overlay) com.phantomaddons.logging.SupplyInteractionLogger.onChat(raw);
+            if (!overlay) com.phantomaddons.features.supplies.SupplyPullPredictor.onChat(raw);
             DungeonsGfs.onChat(raw);
             SoloDetector.onChat(raw);
             if (!overlay) AnnounceFresh.onChat(raw);
@@ -317,12 +326,15 @@ public class PhantomAddons implements ClientModInitializer {
 
             dispatcher.register(ClientCommands.literal("phantom")
                     .executes(ctx -> { openGuiNextTick = true; return 1; }));
-            // Take the node that is actually in the tree: if another feature registered /phantom first, the two merged.
             var phantomRoot = dispatcher.getRoot().getChild("phantom");
-            // /pa is /phantom: anything added under /phantom, by any feature, works under /pa too.
             dispatcher.register(ClientCommands.literal("pa")
                     .executes(ctx -> { openGuiNextTick = true; return 1; })
                     .redirect(phantomRoot));
+
+            dispatcher.register(ClientCommands.literal("sounds")
+                    .executes(ctx -> { openManagerNextTick(com.phantomaddons.features.miscskyblock.AudioVisualTweaks.Kind.SOUNDS); return 1; }));
+            dispatcher.register(ClientCommands.literal("particles")
+                    .executes(ctx -> { openManagerNextTick(com.phantomaddons.features.miscskyblock.AudioVisualTweaks.Kind.PARTICLES); return 1; }));
 
             dispatcher.register(ClientCommands.literal("phaselog")
                     .executes(ctx -> {
@@ -347,6 +359,19 @@ public class PhantomAddons implements ClientModInitializer {
                         GiantYLogger.setEnabled(next);
                         ctx.getSource().sendFeedback(Component.literal("Giant Y logging: " + next));
                         LOGGER.info("[PhantomAddons] Giant Y logging = {}", next);
+                        return 1;
+                    }));
+
+            dispatcher.register(ClientCommands.literal("supplylog")
+                    .executes(ctx -> {
+                        if (!PhantomConfig.isDeveloperFeaturesEnabled()) {
+                            ctx.getSource().sendFeedback(Component.literal("Developer Features is disabled (About tab)."));
+                            return 0;
+                        }
+                        boolean next = !com.phantomaddons.logging.SupplyInteractionLogger.isEnabled();
+                        com.phantomaddons.logging.SupplyInteractionLogger.setEnabled(next);
+                        ctx.getSource().sendFeedback(Component.literal("Supply interaction logging (supply phase): " + next));
+                        LOGGER.info("[PhantomAddons] Supply interaction logging = {}", next);
                         return 1;
                     }));
 
@@ -475,7 +500,9 @@ public class PhantomAddons implements ClientModInitializer {
         com.phantomaddons.features.misckuudra.AutoKickCoordinator.reset();
         com.phantomaddons.features.boss.rend.BonemerangHitTracker.reset();
         com.phantomaddons.features.boss.IchorRadiusTracker.reset();
+        com.phantomaddons.features.misckuudra.FireVeilOverlay.reset();
         com.phantomaddons.features.miscskyblock.PredictedBobber.reset();
+        com.phantomaddons.features.supplies.SupplyPullPredictor.clear();
         AutoRequeue.resetSession();
         ShopKeybinds.reset();
         WardrobeKeybinds.reset();
@@ -512,8 +539,12 @@ public class PhantomAddons implements ClientModInitializer {
 
             if (openGuiNextTick) {
                 openGuiNextTick = false;
+                var managerKind = openManagerKind;
+                openManagerKind = null;
                 if (client.player != null && client.level != null && client.gui.screen() == null) {
-                    client.gui.setScreen(new PhantomScreen());
+                    PhantomScreen opened = new PhantomScreen();
+                    if (managerKind != null) opened.openManagerNow(managerKind);
+                    client.gui.setScreen(opened);
                 }
             }
 
@@ -547,6 +578,7 @@ public class PhantomAddons implements ClientModInitializer {
             PickoblockManager.tick(client);
             PhaseLogger.tick(client);
             SupplyWaypointTracker.tick(client);
+            com.phantomaddons.features.supplies.SupplyPullPredictor.tick(client);
             com.phantomaddons.features.supplies.nopre.NoPreAnnounce.tick(client);
             com.phantomaddons.features.supplies.PartyChatQueue.tick(client);
             com.phantomaddons.features.misckuudra.profile.AutoKickManager.tick(client);
@@ -558,6 +590,7 @@ public class PhantomAddons implements ClientModInitializer {
             com.phantomaddons.features.supplies.tentaclewarn.TentacleGrabWarning.tick(client);
             com.phantomaddons.features.supplies.tentaclereach.TentacleReach.tick(client);
             GiantYLogger.tick(client);
+            com.phantomaddons.logging.SupplyInteractionLogger.tick(client);
             KuudraStationaryLogger.tick(client);
             com.phantomaddons.logging.HeldItemLogger.tick(client);
             DataFeatures.tick(client);

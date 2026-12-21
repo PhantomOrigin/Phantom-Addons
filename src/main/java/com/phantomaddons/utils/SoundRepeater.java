@@ -10,7 +10,6 @@ import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
-/** Plays a UI sound, then plays it again on a tick interval for the remaining repeats. */
 public final class SoundRepeater {
 
     private static final class Job {
@@ -57,6 +56,8 @@ public final class SoundRepeater {
         Identifier id = Identifier.tryParse(soundId);
         if (id == null) return;
         SoundEvent ev = SoundEvent.createVariableRangeEvent(id);
-        Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(ev, pitch, volume));
+        SimpleSoundInstance sound = SimpleSoundInstance.forUI(ev, pitch, volume);
+        com.phantomaddons.features.miscskyblock.AudioVisualTweaks.markOwn(sound);
+        Minecraft.getInstance().getSoundManager().play(sound);
     }
 }

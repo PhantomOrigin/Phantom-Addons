@@ -1,19 +1,27 @@
 [
   {
-    "version": "1.8.0-beta2",
-    "title": "Slayers, Nucleus Route Helper and Rend Pull Rework",
+    "version": "1.8.0",
+    "title": "Slayers, Sound and Particle Managers, Nucleus Route Helper and Minecraft 26.4 Support",
     "sections": [
       {
         "name": "Additions",
         "items": [
-          "Added a Slayers category with a Wolf tab and an Enderman tab",
-          "Added Chief Solver to the Wolf tab, which outlines the Alpha Chief the Packmaster Soul has possessed",
-          "Added Laser Prediction to the Enderman tab, which draws the Voidgloom Seraph's lasers a couple of seconds before they fire",
-          "Added Tier V Sven Packmaster kills to the Slayers tab in the profile viewer",
-          "Added a Cooled Forges setting to the Profit Tracker, so essence from salvaged armor and equipment includes its bonus",
+          "Added support for Minecraft 26.4 and 26.4.1",
+          "Added T5 Sven Chief Solver",
+          "Added Voidgloom Laser Prediction",
+          "Added Sound Manager (/sounds) for individual sound volume adjustments",
+          "Added Particle Manager (/particles) to adjust the scale and opacity of any particle",
+          "Added Sound Helper and Particle Helper, which list the sounds you hear and the particles spawning near you",
+          "Added Fire Veil Overlay",
           "Added Nucleus Route Helper which plans the fastest etherwarp route through a chain of blocks you highlight in the Crystal Hollows",
-          "Added Frontbone and Reaper tags to Rend Pull Attribution, which show when someone pulled before the bone hit the backbone or was in Reaper armor",
-          "Added Tentacle Cancel Helper (experimental) which highlights the best locations and directions to face for pearl cancelling"
+          "Added Frontbone tags to Rend Pull Attribution, which show when someone pulled before backbone",
+          "Added Tentacle Cancel Helper (experimental) which highlights the best locations and directions to face for pearl cancelling",
+          "Added a per direction colour picker and a bold toggle to the Kuudra Direction HUD",
+          "Added Tier V Sven Packmaster kills to the Slayers tab in the profile viewer",
+          "Added a Personal Vault page to the Gear tab in the profile viewer",
+          "Added a Cooled Forges setting to the Profit Tracker, so essence from salvaged armor and equipment includes its bonus",
+          "Added alternative ping modes",
+          "Added /phantom resetchesttracker, which resets the chest counter to 0 until it updates again from the DungeonHub tab list"
         ]
       },
       {
@@ -21,15 +29,21 @@
         "items": [
           "Reworked Rend Pull Attribution to count Bonemerang pulls, ignore pulls made in Reaper armor and ignore players who are invisible, unloaded or dead",
           "Improved accuracy of rend pull attribution",
+          "Rend damage now shows the pull that killed Kuudra instead of dropping it",
           "Improved Tentacle Reach Highlight and Tentacle Grab Warning, including a bug where they would detect grabbing tentacles as a new tentacle",
+          "The Supply Rod Radius circle now stays at a fixed height just above the lava instead of moving up and down with the supply, and is thicker so it is easier to see",
+          "The Giant Hitbox warning now better accounts for the supply's motion",
+          "Changed the colour marker the Chief Solver uses so it no longer crashes Noamm",
+          "Fragged slayer weapons, armor and equipment are now picked up by the profile viewer and used when they are the best item",
           "The accessories in the profile viewer are now sorted by rarity and then by price, so newly added accessories no longer sit at the end",
           "Fixed newer accessory lines, such as Fish Affinity, Haste and Wolf, not being grouped together in Missing Accessories in the profile viewer",
-          "The profile viewer now loads faster and runs more smoothly",
-          "The HUD Editor now only shows the elements of features that are turned on",
+          "The profile viewer now loads faster and runs more smoothly, including when hovering items and switching pages, and it uses less CPU while it is closed",
+          "Fixed the Item Animations feature making your offhand item swing and move along with your main hand",
           "Fixed the Pearl Waypoints pickup check not running while Pearl Waypoints was turned off",
-          "Improved UI scaling features",
-          "Improved UI Animations",
-          "Added alternative ping modes"
+          "The HUD Editor now only shows the elements of features that are turned on",
+          "Improved UI scaling features and UI Animations",
+          "Removed Explosion Hider. You can hide explosions with the Particle Manager",
+          "Updated donator names to use UUID instead of Username"
         ]
       }
     ]

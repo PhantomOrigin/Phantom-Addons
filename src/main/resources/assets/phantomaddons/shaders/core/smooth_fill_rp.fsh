@@ -1,8 +1,14 @@
 #version 330
 #extension GL_ARB_separate_shader_objects : require
 
+// Can't moj_import here (the 26.3 shader compiler rejects it), so the uniform blocks are copied from the vanilla gui shaders.
 // Smooth fill, 26.3 shader format: see smooth_fill.fsh.
-#moj_import <minecraft:dynamictransforms.glsl>
+layout(std140) uniform DynamicTransforms {
+    mat4 ModelViewMat;
+    mat4 TextureMat;
+    vec4 ColorModulator;
+    vec3 ModelOffset;
+};
 
 uniform sampler2D Sampler0;
 

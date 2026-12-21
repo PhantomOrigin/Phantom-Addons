@@ -134,7 +134,7 @@ public final class KuudraPhaseEvents {
 
                 case END -> {
                     com.phantomaddons.features.misckuudra.AutoRequeue.trigger();
-                    RendDamage.reset();
+                    RendDamage.onFightEnd();
                     com.phantomaddons.features.boss.rend.RendTracker.reset();
                     com.phantomaddons.features.boss.rend.RendPullAttribution.reset();
                     com.phantomaddons.features.boss.backbone.BackboneProgressBar.reset();

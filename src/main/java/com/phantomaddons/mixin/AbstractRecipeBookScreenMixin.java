@@ -24,16 +24,26 @@ public abstract class AbstractRecipeBookScreenMixin<T extends RecipeBookMenu> ex
         super(menu, inventory, title);
     }
 
+    //? if <26.4 {
     @Inject(method = "extractRenderState", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/GuiGraphicsExtractor;nextStratum()V", ordinal = 0, shift = At.Shift.AFTER))
     private void phantomaddons$drawSlotBindLines(GuiGraphicsExtractor ctx, int mouseX, int mouseY, float delta, CallbackInfo ci) {
+    //?} else {
+    /*@Inject(method = "extractRenderState(Lnet/minecraft/client/gui/GuiGraphicsExtractor;)V", at = @At("TAIL"))
+    private void phantomaddons$drawSlotBindLines(GuiGraphicsExtractor ctx, CallbackInfo ci) {
+    *///?}
         if (!PhantomConfig.isSlotBindsEnabled()) return;
 
         Map<Integer, Integer> bindings = PhantomConfig.getSlotBindings();
         if (bindings.isEmpty()) return;
 
         AbstractContainerMenu menu = this.menu;
+        //? if <26.4 {
         int hoveredId = this.hoveredSlot != null ? menu.slots.indexOf(this.hoveredSlot) : -1;
+        //?} else {
+        /*var hoveredWidget = this.getHoveredSlot();
+        int hoveredId = hoveredWidget != null ? menu.slots.indexOf(hoveredWidget.slot()) : -1;
+        *///?}
         boolean bindKeyHeld = SlotBinds.isBindKeyHeld();
 
         boolean showAll = bindKeyHeld && hoveredId < 0;

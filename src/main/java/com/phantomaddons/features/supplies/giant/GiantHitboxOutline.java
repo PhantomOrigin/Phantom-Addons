@@ -31,7 +31,7 @@ import java.util.Set;
 
 public final class GiantHitboxOutline {
 
-    private static final double EDGE_DIST = 2.0;
+    private static final double EDGE_DIST = 6.0;
     private static final int    OUTLINE_A = 220;
 
     private static Set<Giant> outlined = Collections.emptySet();

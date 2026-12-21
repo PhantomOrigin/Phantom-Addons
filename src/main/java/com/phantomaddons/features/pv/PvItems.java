@@ -56,12 +56,37 @@ public final class PvItems {
     static final ExecutorService LOADER = Executors.newCachedThreadPool(daemon("PhantomAddons-PV-Load"));
     static final ExecutorService VIEWS = Executors.newFixedThreadPool(3, daemon("PhantomAddons-PV-View"));
 
-    private static java.util.concurrent.ThreadFactory daemon(String name) {
+    private static final java.util.Set<Thread> WORKERS =
+            java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>()));
+    private static int viewers;
+
+    static synchronized java.util.concurrent.ThreadFactory daemon(String name) {
         return r -> {
             Thread t = new Thread(r, name);
             t.setDaemon(true);
+            synchronized (PvItems.class) { t.setPriority(workerPriority()); }
+            WORKERS.add(t);
             return t;
         };
+    }
+
+    private static int workerPriority() {
+        return viewers > 0 ? Thread.NORM_PRIORITY : Thread.MIN_PRIORITY;
+    }
+
+    private static void applyPriority() {
+        int p = workerPriority();
+        synchronized (WORKERS) {
+            for (Thread t : WORKERS) if (t.isAlive()) t.setPriority(p);
+        }
+    }
+
+    static synchronized void viewerOpened() {
+        if (viewers++ == 0) applyPriority();
+    }
+
+    static synchronized void viewerClosed() {
+        if (viewers > 0 && --viewers == 0) applyPriority();
     }
 
     private static final int LEGACY_DATA_VERSION = 99;

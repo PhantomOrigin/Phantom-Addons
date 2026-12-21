@@ -86,7 +86,6 @@ public final class SupplyWaypointTracker {
                 || PhantomConfig.isSupplyLocationAnnounceEnabled()
                 || PhantomConfig.isSupplyHitboxEnabled()
                 || PhantomConfig.isSupplyRodRadiusEnabled()
-                || PhantomConfig.isSupplyPearlHitboxEnabled()
                 || PhantomConfig.isCratePriorityEnabled();
         if (!needsTracking) return;
         if (mc.player == null || mc.level == null) return;
@@ -199,7 +198,6 @@ public final class SupplyWaypointTracker {
             Vec3 beacon = entry.getValue();
 
             if (playerPos.distanceTo(beacon) <= LOAD_RANGE) {
-                // Player can see entities here — if no cluster nearby, supply is gone
                 boolean present = detectedClusters.stream()
                         .anyMatch(c -> c.center.distanceTo(beacon) < 5.0);
                 if (!present) it.remove();

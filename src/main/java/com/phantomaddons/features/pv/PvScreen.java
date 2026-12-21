@@ -55,7 +55,7 @@ public final class PvScreen extends Screen {
 
     private static final String[][] SUBTABS = {
             {},
-            { "Inventory", "Loadouts", "Wardrobe", "Equipment", "Accessories", "Pets", "Backpacks", "Ender Chest", "Sacks" },
+            { "Inventory", "Loadouts", "Wardrobe", "Equipment", "Accessories", "Pets", "Backpacks", "Ender Chest", "Vault", "Sacks" },
             {}, {}, {},
             { "Collections", "Minions", "Bestiary" },
             { "Gear", "HotM", "Commissions" },
@@ -74,7 +74,7 @@ public final class PvScreen extends Screen {
     }
 
     private static final int GEAR_INVENTORY = 0, GEAR_LOADOUTS = 1, GEAR_WARDROBE = 2,
-            GEAR_EQUIP_WARDROBE = 3, GEAR_ACCESSORIES = 4, GEAR_PETS = 5, GEAR_BACKPACKS = 6, GEAR_ENDER = 7, GEAR_SACKS = 8;
+            GEAR_EQUIP_WARDROBE = 3, GEAR_ACCESSORIES = 4, GEAR_PETS = 5, GEAR_BACKPACKS = 6, GEAR_ENDER = 7, GEAR_VAULT = 8, GEAR_SACKS = 9;
 
     // ── State ─────────────────────────────────────────────────────────────────
 
@@ -130,6 +130,8 @@ public final class PvScreen extends Screen {
     List<Component> hoverLines;
     private int clipX0, clipY0, clipX1, clipY1;
     private boolean interactive;
+
+    private boolean workersHeld;
 
     public PvScreen(String name, UUID uuid) {
         this(name, uuid, 0);
@@ -312,12 +314,14 @@ public final class PvScreen extends Screen {
 
     @Override
     protected void init() {
+        if (!workersHeld) { workersHeld = true; PvItems.viewerOpened(); }
         Theme.apply(PhantomConfig.getEffectivePvTheme());
         if (openStart < 0) openStart = animClock;
     }
 
     @Override
     public void removed() {
+        if (workersHeld) { workersHeld = false; PvItems.viewerClosed(); }
         if (textInputOn) com.phantomaddons.utils.TextInputCompat.set(this, false);
         textInputOn = false;
         rememberPage();
@@ -496,9 +500,9 @@ public final class PvScreen extends Screen {
     private void submitTooltip(GuiGraphicsExtractor ctx, int tipX, int tipY) {
         List<Component> lines;
         if (hoverStack != null) {
-            lines = itemTooltip(hoverStack);
+            lines = cachedItemTooltip(hoverStack);
         } else if (hoverLines != null) {
-            lines = PvNumerals.enabled() ? PvNumerals.convert(hoverLines) : hoverLines;
+            lines = cachedLinesTooltip(hoverLines);
         } else {
             tooltipMaxScroll = 0;
             return;
@@ -532,6 +536,39 @@ public final class PvScreen extends Screen {
                 tooltipScroll = Mth.clamp(tooltipScroll, 0, tooltipMaxScroll);
                 return new org.joml.Vector2i(x, 4 - Math.round(tooltipScroll));
             };
+
+    private static final long TOOLTIP_KEEP_MS = 500;
+    private ItemStack tipStack;
+    private List<Component> tipStackLines;
+    private boolean tipStackNumerals;
+    private long tipStackAt;
+    private List<Component> tipSource;
+    private List<Component> tipSourceLines;
+    private boolean tipSourceNumerals;
+
+    private List<Component> cachedItemTooltip(ItemStack stack) {
+        long now = Util.getMillis();
+        boolean numerals = PvNumerals.enabled();
+        if (tipStackLines != null && numerals == tipStackNumerals && now - tipStackAt < TOOLTIP_KEEP_MS
+                && (stack == tipStack || ItemStack.isSameItemSameComponents(stack, tipStack))) {
+            return tipStackLines;
+        }
+        tipStack = stack;
+        tipStackNumerals = numerals;
+        tipStackAt = now;
+        return tipStackLines = itemTooltip(stack);
+    }
+
+    private List<Component> cachedLinesTooltip(List<Component> source) {
+        boolean numerals = PvNumerals.enabled();
+        if (!numerals) return source;
+        if (tipSourceLines != null && tipSourceNumerals == numerals && (source == tipSource || source.equals(tipSource))) {
+            return tipSourceLines;
+        }
+        tipSource = source;
+        tipSourceNumerals = numerals;
+        return tipSourceLines = PvNumerals.convert(source);
+    }
 
     private List<Component> itemTooltip(ItemStack stack) {
         List<Component> lines = new ArrayList<>(Screen.getTooltipFromItem(minecraft, stack));
@@ -876,7 +913,7 @@ public final class PvScreen extends Screen {
     private static boolean stageReady(int key, PvProfileView v) {
         int pg = key / 100, sub = key % 100;
         return switch (pg) {
-            case 1 -> sub == GEAR_BACKPACKS || sub == GEAR_ENDER || sub == GEAR_SACKS ? v.itemsReady() : v.basicReady();
+            case 1 -> sub == GEAR_BACKPACKS || sub == GEAR_ENDER || sub == GEAR_VAULT || sub == GEAR_SACKS ? v.itemsReady() : v.basicReady();
             case 2, 3, 4, 8, 9, 11 -> v.itemsReady();
             case 6, 7 -> sub != 0 || v.itemsReady();
             default -> true;
@@ -1058,6 +1095,7 @@ public final class PvScreen extends Screen {
             case 100 + GEAR_PETS -> renderPets(ctx, v, x, y, w, h, mx, my, scroll);
             case 100 + GEAR_BACKPACKS -> PvStoragePage.render(this, ctx, v, key, PvStoragePage.Kind.BACKPACKS, x, y, w, h, mx, my, scroll);
             case 100 + GEAR_ENDER -> PvStoragePage.render(this, ctx, v, key, PvStoragePage.Kind.ENDER, x, y, w, h, mx, my, scroll);
+            case 100 + GEAR_VAULT -> PvStoragePage.render(this, ctx, v, key, PvStoragePage.Kind.VAULT, x, y, w, h, mx, my, scroll);
             case 100 + GEAR_SACKS -> PvSacksPage.render(this, ctx, v, key, x, y, w, h, mx, my, scroll);
             default -> {
                 PvPages.Ctx c = new PvPages.Ctx(this, ctx, v, key, key % 100, vx, vy, vw, vh, vmx, vmy, scroll);
@@ -1367,12 +1405,18 @@ public final class PvScreen extends Screen {
     void tooltipLines(List<String> lines) { tooltip(lines.toArray(new String[0])); }
 
     private static final Map<String, String> ICON_ALIASES = Map.of(
-            "PARTY_HAT_SLOTH", "PARTY_HAT_SLOTH_CHEEKY",   // the newest of the sloth hat textures
-            "ABICASE", "ABICASE_BLUE_BLUE");               // the blue Abicase
+            "PARTY_HAT_SLOTH", "PARTY_HAT_SLOTH_CHEEKY",
+            "ABICASE", "ABICASE_BLUE_BLUE");
+
+    private static int iconMisses;
+
+    static int iconMisses() { return iconMisses; }
 
     ItemStack repoIcon(String id, net.minecraft.world.item.Item fallback) {
         PvItems.RepoItem r = PvItems.repoItem(ICON_ALIASES.getOrDefault(id, id));
-        return r != null ? r.stack() : new ItemStack(fallback);
+        if (r != null) return r.stack();
+        iconMisses++;
+        return new ItemStack(fallback);
     }
 
     // ── First appearance ──────────────────────────────────────────────────────

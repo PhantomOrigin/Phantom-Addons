@@ -4,12 +4,16 @@ import com.phantomaddons.PhantomConfig;
 import com.phantomaddons.features.customisation.items.ItemCustomization;
 import com.phantomaddons.features.customisation.items.ItemRenderState;
 import com.phantomaddons.features.customisation.items.ItemTransformSettings;
+import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.ItemInHandRenderer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ItemStack;
 import org.spongepowered.asm.mixin.Mixin;
@@ -26,9 +30,6 @@ public class HeldItemRendererMixin {
     @Shadow private float mainHandHeight;
     @Shadow private float oMainHandHeight;
     @Shadow private ItemStack mainHandItem;
-
-    @Unique private static float kuudrahelper$capturedSwing = 0f;
-    @Unique private static float kuudrahelper$capturedPartialTick = 0f;
 
     @Inject(method = "tick", at = @At("RETURN"))
     private void kuudrahelper$noEquipAnimTick(CallbackInfo ci) {
@@ -52,35 +53,32 @@ public class HeldItemRendererMixin {
         }
     }
 
-    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private float kuudrahelper$capturePartialTick(float partialTick) {
-        kuudrahelper$capturedPartialTick = partialTick;
-        return partialTick;
-    }
-
-    @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 2)
-    private float kuudrahelper$captureSwing(float swingProgress) {
-        kuudrahelper$capturedSwing = swingProgress;
-        return swingProgress;
-    }
+    @Unique private static boolean kuudrahelper$posePushed = false;
 
     @ModifyVariable(method = "submitArmWithItem", at = @At("HEAD"), argsOnly = true, ordinal = 3)
-    private float kuudrahelper$noEquipAnim(float equipProgress) {
-        if (!PhantomConfig.isItemCustomizationEnabled()) return equipProgress;
+    private float kuudrahelper$noEquipAnim(float equipProgress, @Local(argsOnly = true) InteractionHand hand) {
+        if (hand != InteractionHand.MAIN_HAND || !PhantomConfig.isItemCustomizationEnabled()) return equipProgress;
         ItemTransformSettings s = ItemCustomization.resolveSettings(mainHandItem);
         if (s == null || !s.noEquipAnimation) return equipProgress;
         return 0f;
     }
 
-    @ModifyVariable(method = "submitArmWithItem",
-            at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private PoseStack kuudrahelper$applyPosRot(PoseStack matrices) {
-        if (!PhantomConfig.isItemCustomizationEnabled()) return matrices;
+    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
+    private void kuudrahelper$applyPosRot(AbstractClientPlayer player, float partialTick, float xRot, InteractionHand hand,
+                                          float swingProgress, ItemStack stack, float equipProgress, PoseStack matrices,
+                                          SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        kuudrahelper$posePushed = false;
+        ItemRenderState.currentFirstPerson = null;
+        if (hand != InteractionHand.MAIN_HAND || !PhantomConfig.isItemCustomizationEnabled()) return;
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null) return matrices;
+        if (mc.player == null) return;
 
         ItemTransformSettings s = ItemCustomization.resolveSettings(mainHandItem);
-        if (s == null) return matrices;
+        if (s == null) return;
+        ItemRenderState.currentFirstPerson = s;
+
+        matrices.pushPose();
+        kuudrahelper$posePushed = true;
 
         if (s.posX != 0 || s.posY != 0 || s.posZ != 0)
             matrices.translate(s.posX, s.posY, s.posZ);
@@ -94,8 +92,8 @@ public class HeldItemRendererMixin {
         if (Math.abs(sc - 1f) >= 0.01f)
             matrices.scale(sc, sc, sc);
 
-        if (s.inPlaceSwing && kuudrahelper$capturedSwing > 0f) {
-            float t = kuudrahelper$capturedSwing;
+        if (s.inPlaceSwing && swingProgress > 0f) {
+            float t = swingProgress;
             int armSign = mc.player.getMainArm() == HumanoidArm.RIGHT ? 1 : -1;
             float f5 = -0.4f * (float) Math.sin(Math.sqrt(t) * Math.PI);
             float f6 =  0.2f * (float) Math.sin(Math.sqrt(t) * 2.0 * Math.PI);
@@ -105,29 +103,23 @@ public class HeldItemRendererMixin {
 
         if (s.staticPosition) {
             LocalPlayer p = mc.player;
-            float pt = kuudrahelper$capturedPartialTick;
-            float xBob = Mth.lerp(pt, p.xBobO, p.xBob);
-            float yBob = Mth.lerp(pt, p.yBobO, p.yBob);
-            float viewX = p.getViewXRot(pt);
-            float viewY = p.getViewYRot(pt);
+            float xBob = Mth.lerp(partialTick, p.xBobO, p.xBob);
+            float yBob = Mth.lerp(partialTick, p.yBobO, p.yBob);
+            float viewX = p.getViewXRot(partialTick);
+            float viewY = p.getViewYRot(partialTick);
             matrices.mulPose(Axis.YP.rotationDegrees(-((viewY - yBob) * 0.1f)));
             matrices.mulPose(Axis.XP.rotationDegrees(-((viewX - xBob) * 0.1f)));
         }
-
-        return matrices;
-    }
-
-    @Inject(method = "submitArmWithItem", at = @At("HEAD"))
-    private void kuudrahelper$exposeSettings(CallbackInfo ci) {
-        if (!PhantomConfig.isItemCustomizationEnabled()) {
-            ItemRenderState.currentFirstPerson = null;
-            return;
-        }
-        ItemRenderState.currentFirstPerson = ItemCustomization.resolveSettings(mainHandItem);
     }
 
     @Inject(method = "submitArmWithItem", at = @At("RETURN"))
-    private void kuudrahelper$clearSettings(CallbackInfo ci) {
+    private void kuudrahelper$clearSettings(AbstractClientPlayer player, float partialTick, float xRot, InteractionHand hand,
+                                            float swingProgress, ItemStack stack, float equipProgress, PoseStack matrices,
+                                            SubmitNodeCollector collector, int light, CallbackInfo ci) {
+        if (kuudrahelper$posePushed) {
+            kuudrahelper$posePushed = false;
+            matrices.popPose();
+        }
         ItemRenderState.currentFirstPerson = null;
     }
 

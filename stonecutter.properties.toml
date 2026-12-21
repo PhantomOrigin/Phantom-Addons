@@ -2,7 +2,7 @@
 mod.id = "phantomaddons"
 mod.name = "PhantomAddons"
 mod.group = "com.phantomaddons"
-mod.version = "1.8.0-beta2"
+mod.version = "1.8.0"
 # Jar filename prefix — kept distinct from mod.id (which must stay lowercase for fabric.mod.json)
 # since UpdateChecker.java's ARCHIVE_BASE_NAME constant expects this exact capitalization when
 # matching GitHub release asset names, and GitHub's asset lookup is case-sensitive.
@@ -32,3 +32,10 @@ mod.mc_releases = ["26.3"]
 
 deps.fabric_loader = "0.19.5"
 deps.fabric_api = "0.163.0+26.3"
+
+["26.4.x"]
+mod.mc_compat = "~26.4"
+mod.mc_releases = ["26.4", "26.4.1"]
+
+deps.fabric_loader = "0.20.1"
+deps.fabric_api = "0.169.4+26.4"

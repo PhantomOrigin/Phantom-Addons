@@ -51,7 +51,7 @@ public final class PredictedBobber {
     }
 
     public static void onCast(Player player) {
-        if (!PhantomConfig.isLegacyRodPhysicsEnabled()) return;
+        if (!PhantomConfig.isLegacyRodPhysicsEnabled() && !PhantomConfig.isSupplyPullPredictionEnabled()) return;
         if (!(player.level() instanceof ClientLevel level)) return;
         discardGhost(level);
         yaw = player.getYRot();
@@ -74,7 +74,7 @@ public final class PredictedBobber {
         debugLowestPos = null;
         debugRestPos = null;
 
-        level.addEntity(ghost);
+        if (PhantomConfig.isLegacyRodPhysicsEnabled()) level.addEntity(ghost);
     }
 
     private static Vec3 deterministicLaunchVelocity(float yawDeg, float pitchDeg) {
