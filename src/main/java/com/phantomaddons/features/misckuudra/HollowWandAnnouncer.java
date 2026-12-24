@@ -38,7 +38,7 @@ public final class HollowWandAnnouncer {
         Player p = mc.player;
         String pos = String.format("(%d, %d, %d)",
                 (int) p.getX(), (int) p.getY(), (int) p.getZ());
-        mc.getConnection().sendCommand("pc [Phantom] " + abbrev + " @ " + pos);
+        mc.getConnection().sendCommand("pc " + abbrev + " @ " + pos);
     }
 
     private static boolean matches(String text, String message, boolean overlay) {

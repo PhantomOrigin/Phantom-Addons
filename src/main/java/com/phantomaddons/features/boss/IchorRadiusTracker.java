@@ -14,8 +14,8 @@ public final class IchorRadiusTracker {
 
     private static final String CAST_MESSAGE = "Casting Spell: Ichor Pool!";
     private static final Pattern[] BROADCAST_PATTERNS = {
-            Pattern.compile("\\[Phantom] Ichor Pool at (-?\\d+(?:\\.\\d+)?) (-?\\d+(?:\\.\\d+)?) (-?\\d+(?:\\.\\d+)?)"),
-            Pattern.compile("\\[Phantom] Ichor Pool @ \\((-?\\d+(?:\\.\\d+)?), (-?\\d+(?:\\.\\d+)?), (-?\\d+(?:\\.\\d+)?)\\)"),
+            Pattern.compile("Ichor Pool at (-?\\d+(?:\\.\\d+)?) (-?\\d+(?:\\.\\d+)?) (-?\\d+(?:\\.\\d+)?)"),
+            Pattern.compile("Ichor Pool @ \\((-?\\d+(?:\\.\\d+)?), (-?\\d+(?:\\.\\d+)?), (-?\\d+(?:\\.\\d+)?)\\)"),
             Pattern.compile("\\[KIC] Casting Ichor Pool at (-?\\d+(?:\\.\\d+)?) (-?\\d+(?:\\.\\d+)?) (-?\\d+(?:\\.\\d+)?)"),
             Pattern.compile("\\[IQ] Ichor Pool Casted at (-?\\d+(?:\\.\\d+)?),? (-?\\d+(?:\\.\\d+)?),? (-?\\d+(?:\\.\\d+)?)")
     };

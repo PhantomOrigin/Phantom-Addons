@@ -30,7 +30,7 @@ public final class AutoKickManager {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.getConnection() == null) return;
 
-        String msg = "[Phantom] Kicking " + name + " - missing: " + String.join(", ", failReasons);
+        String msg = "Kicking " + name + " - missing: " + String.join(", ", failReasons);
 
         mc.execute(() -> {
             if (!AutoKickCoordinator.tryClaim(name)) return;
