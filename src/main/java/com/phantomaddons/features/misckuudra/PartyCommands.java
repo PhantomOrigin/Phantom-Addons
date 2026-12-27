@@ -98,6 +98,10 @@ public final class PartyCommands {
                 onPartyFinderJoin(event.name());
                 return;
             }
+            case DUNGEON_FINDER_JOINED -> {
+                com.phantomaddons.features.pv.ChatCards.onPartyFinderJoin(event.name(), "dungeons", null);
+                return;
+            }
             case LEFT -> {
                 partyMembers.remove(event.name());
                 return;
@@ -298,9 +302,13 @@ public final class PartyCommands {
     private static void onPartyFinderJoin(String name) {
         boolean profileViewerOn = PhantomConfig.isProfileViewerEnabled();
         boolean autoKickOn = PhantomConfig.isAutoKickEnabled() && isPartyLeader();
-        if (!profileViewerOn && !autoKickOn) return;
+        var kickStats = autoKickOn ? new java.util.concurrent.CompletableFuture<com.google.gson.JsonObject>() : null;
+        boolean carded = com.phantomaddons.features.pv.ChatCards.onPartyFinderJoin(name, "kuudra", kickStats);
 
-        if (autoKickOn) KuudraProfileFetcher.fetchAsync(name, data -> AutoKickManager.evaluate(name, data));
+        if (autoKickOn) {
+            if (carded) KuudraProfileFetcher.fetchFromCard(name, kickStats, data -> AutoKickManager.evaluate(name, data));
+            else KuudraProfileFetcher.fetchAsync(name, data -> AutoKickManager.evaluate(name, data));
+        }
         if (profileViewerOn) announceProfileLink(name);
     }
 

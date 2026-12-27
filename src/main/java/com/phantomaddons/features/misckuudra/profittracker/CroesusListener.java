@@ -90,13 +90,40 @@ public final class CroesusListener {
         int wheelSlotIndex,        // GUI slot index of the wheel-of-fate item (or -1)
         boolean kismetAlreadyUsed, // chest lore says "already rerolled this chest"
         boolean wheelAlreadyUsed,  // chest lore says "already rerolled this shard"
-        int detectedTier           // tier read from "Cost: X Kuudra Key" lore (0 if not found)
+        int detectedTier,          // tier read from "Cost: X Kuudra Key" lore (0 if not found)
+        java.util.Map<PhantomConfig.PriceMode, long[]> byMode // {items, attribute, essence} under each way of pricing
     ) {}
 
     public static final int REWARD_SLOT_START = 11;
     public static final int REWARD_SLOT_END   = 15; // inclusive
 
+    private static PhantomConfig.PriceMode pricingAs; // null for the one the player has picked
+
+    private static PhantomConfig.PriceMode priceMode() {
+        return pricingAs != null ? pricingAs : PhantomConfig.getKuudraPriceMode();
+    }
+
+    static <T> T pricedAs(PhantomConfig.PriceMode mode, java.util.function.Supplier<T> work) {
+        PhantomConfig.PriceMode before = pricingAs;
+        pricingAs = mode;
+        try {
+            return work.get();
+        } finally {
+            pricingAs = before;
+        }
+    }
+
     public static ChestAnalysis analyseChest(AbstractContainerScreen<?> screen) {
+        var byMode = new java.util.EnumMap<PhantomConfig.PriceMode, long[]>(PhantomConfig.PriceMode.class);
+        for (PhantomConfig.PriceMode mode : PhantomConfig.PriceMode.values()) {
+            ChestAnalysis a = pricedAs(mode, () -> analyse(screen, java.util.Map.of()));
+            byMode.put(mode, new long[]{ a.itemsValue(), a.attributeValue(), a.essenceValue() });
+        }
+        return analyse(screen, byMode);
+    }
+
+    private static ChestAnalysis analyse(AbstractContainerScreen<?> screen,
+                                         java.util.Map<PhantomConfig.PriceMode, long[]> byMode) {
         var slots = screen.getMenu().slots;
         long itemsValue     = 0;
         long attributeValue = 0;
@@ -165,7 +192,7 @@ public final class CroesusListener {
                     long val = (long)(essence * essencePrice * salvageMult);
                     itemsValue += val;
                 } else {
-                    double price = PriceCache.getBin(armorId);
+                    double price = binPrice(armorId);
                     if (price > 0) itemsValue += (long)price;
                 }
                 continue;
@@ -181,7 +208,7 @@ public final class CroesusListener {
                     double salvageMult = PhantomConfig.getSalvageEssenceMultiplier();
                     price = essence * essencePrice * salvageMult;
                 } else if (KuudraDrops.AH_WEAPON_IDS.contains(weaponId)) {
-                    price = PriceCache.getBin(weaponId);
+                    price = binPrice(weaponId);
                 } else {
                     price = bazaarSellPrice(weaponId);
                 }
@@ -248,20 +275,20 @@ public final class CroesusListener {
 
             if (name.contains("wheel of fate") || (name.contains("wheel") && name.contains("fate"))) {
                 int count = stack.getCount();
-                double price = PriceCache.getBin(KuudraDrops.WHEEL_OF_FATE);
+                double price = binPrice(KuudraDrops.WHEEL_OF_FATE);
                 long val = price > 0 ? (long)(count * price) : 0;
                 if (price > 0) itemsValue += val;
                 continue;
             }
 
             if (name.contains("tentacle dye")) {
-                double price = PriceCache.getBin(KuudraDrops.TENTACLE_DYE);
+                double price = binPrice(KuudraDrops.TENTACLE_DYE);
                 if (price > 0) itemsValue += (long) price;
                 continue;
             }
 
             if (name.contains("travel scroll")) {
-                double price = PriceCache.getBin(KuudraDrops.DUSTY_TRAVEL_SCROLL);
+                double price = binPrice(KuudraDrops.DUSTY_TRAVEL_SCROLL);
                 if (price > 0) itemsValue += (long) price;
                 continue;
             }
@@ -280,7 +307,7 @@ public final class CroesusListener {
 
         boolean useWheel = false;
         if (!rerollProfit && wheelSlot >= 0 && rerollableAttributeValue > 0 && detectedTier >= 1 && detectedTier <= 5) {
-            double wheelCost = PriceCache.getBin(KuudraDrops.WHEEL_OF_FATE);
+            double wheelCost = binPrice(KuudraDrops.WHEEL_OF_FATE);
             double expectedShardValue = 2.0 * KuudraLootTables.expectedAttributeSlotValue(detectedTier);
             useWheel = wheelCost > 0 && expectedShardValue > 0
                     && expectedShardValue > rerollableAttributeValue + wheelCost;
@@ -289,7 +316,7 @@ public final class CroesusListener {
         return new ChestAnalysis(
             itemsValue, attributeValue, essenceValue, totalValue,
             canReroll, rerollProfit, useWheel, rerollSlot, wheelSlot,
-            kismetAlreadyUsed, wheelAlreadyUsed, detectedTier
+            kismetAlreadyUsed, wheelAlreadyUsed, detectedTier, byMode
         );
     }
 
@@ -297,7 +324,7 @@ public final class CroesusListener {
     private static final long REROLL_DEBUG_LOG_INTERVAL_MS = 2000L;
 
     private static void logRerollDebug(double expectedChestValue, double kismetCost, long totalValue, boolean rerollProfit) {
-        if (!PhantomConfig.isDeveloperFeaturesEnabled()) return;
+        if (pricingAs != null || !PhantomConfig.isDeveloperFeaturesEnabled()) return;
         long now = System.currentTimeMillis();
         if (now - lastRerollDebugLogMs < REROLL_DEBUG_LOG_INTERVAL_MS) return;
         lastRerollDebugLogMs = now;
@@ -322,13 +349,19 @@ public final class CroesusListener {
     }
 
     public static double bazaarSellPrice(String id) {
-        double p = PhantomConfig.isProfitBazaarInstaSell()
-                ? PriceCache.getBazaarSell(id) : PriceCache.getBazaarBuy(id);
+        PhantomConfig.PriceMode mode = priceMode();
+        double p = mode == PhantomConfig.PriceMode.NPC ? PriceCache.getNpc(id)
+                : mode == PhantomConfig.PriceMode.INSTA_SELL ? PriceCache.getBazaarSell(id) : PriceCache.getBazaarBuy(id);
         return p > 0 ? p : 0;
     }
 
+    static double binPrice(String id) {
+        return priceMode() == PhantomConfig.PriceMode.NPC ? PriceCache.getNpc(id) : PriceCache.getBin(id);
+    }
+
     public static double bazaarBuyPrice(String id) {
-        double p = PhantomConfig.isProfitBazaarInstaBuy()
+        double p = priceMode() == PhantomConfig.PriceMode.NPC ? PriceCache.getNpc(id)
+                : PhantomConfig.isProfitBazaarInstaBuy()
                 ? PriceCache.getBazaarBuy(id) : PriceCache.getBazaarSell(id);
         return p > 0 ? p : 0;
     }

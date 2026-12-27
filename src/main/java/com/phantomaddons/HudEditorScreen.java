@@ -1,6 +1,8 @@
 package com.phantomaddons;
 
 import com.mojang.blaze3d.platform.InputConstants;
+import com.phantomaddons.features.abilities.AbilitySettings;
+import com.phantomaddons.features.abilities.Island;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -13,13 +15,15 @@ import java.util.List;
 
 public class HudEditorScreen extends Screen {
 
-    private static final int BASE_N = 15;
+    private static final int PROFIT = 18;   // the slayer profit tracker, shared by every slayer
+    private static final int BASE_N = PROFIT + 1;
 
     private static final String[] LABELS = {
         "Mount Timer", "Kuudra Direction", "Split Timer", "Crate Pickup Progress",
         "Build Progress", "Notifications", "Crate Priority", "Kuudra HP",
         "Profit Tracker", "Chest Value", "Backbone Progress Bar", "Chest Tracker",
-        "Stun Reminder", "Tentacle Warning", "Tentacle Reach Warning"
+        "Stun Reminder", "Tentacle Warning", "Tentacle Reach Warning",
+        "Slayer Warnings", "Demon Spawn Timer", "Blaze Daggers"
     };
     private List<String> abilityIds = List.of();
     private int n = BASE_N;
@@ -30,6 +34,9 @@ public class HudEditorScreen extends Screen {
     private int    draggingIdx = -1;
     private double dragStartMX, dragStartMY;
     private float  dragStartPx, dragStartPy;
+
+    private static final int TAB_W = 52, TAB_H = 14;
+    private static boolean kuudraPage = true;   // kept while the game runs, so the editor reopens where it was
 
     private final Screen parent;
 
@@ -120,6 +127,22 @@ public class HudEditorScreen extends Screen {
         py[14] = PhantomConfig.getTentacleReachWarnHudY();
         ps[14] = PhantomConfig.getTentacleReachWarnHudScale();
 
+        px[15] = PhantomConfig.getSlayerAlertHudX();
+        py[15] = PhantomConfig.getSlayerAlertHudY();
+        ps[15] = PhantomConfig.getSlayerAlertHudScale();
+
+        px[16] = PhantomConfig.getSlayerDemonHudX();
+        py[16] = PhantomConfig.getSlayerDemonHudY();
+        ps[16] = PhantomConfig.getSlayerDemonHudScale();
+
+        px[17] = PhantomConfig.getSlayerDaggerHudX();
+        py[17] = PhantomConfig.getSlayerDaggerHudY();
+        ps[17] = PhantomConfig.getSlayerDaggerHudScale();
+
+        px[PROFIT] = PhantomConfig.getSlayerProfitHudX();
+        py[PROFIT] = PhantomConfig.getSlayerProfitHudY();
+        ps[PROFIT] = PhantomConfig.getSlayerProfitHudScale();
+
         shown = new boolean[n];
         for (int i = 0; i < n; i++) shown[i] = i >= BASE_N || isFeatureEnabled(i);
     }
@@ -127,13 +150,14 @@ public class HudEditorScreen extends Screen {
     private boolean[] shown = new boolean[BASE_N];
 
     private static boolean isFeatureEnabled(int i) {
+        if (i == PROFIT) return PhantomConfig.isSlayerProfitTracker();
         return switch (i) {
             case 0  -> PhantomConfig.isEatenTimerEnabled();
             case 1  -> PhantomConfig.isKuudraDirectionEnabled();
             case 2  -> PhantomConfig.isSplitTimerEnabled();
             case 3  -> true; // crate pickup progress: smooth crate pickup, or the restyled pickup title when that is off
             case 4  -> PhantomConfig.isBuildProgressHudEnabled();
-            case 5  -> true; // notifications come from many features
+            case 5  -> true; // notifications come from several features
             case 6  -> PhantomConfig.isCratePriorityEnabled();
             case 7  -> PhantomConfig.isKuudraHpHudEnabled();
             case 8  -> PhantomConfig.isProfitTrackerEnabled();
@@ -143,8 +167,36 @@ public class HudEditorScreen extends Screen {
             case 12 -> PhantomConfig.isStunReminderEnabled();
             case 13 -> PhantomConfig.isTentacleGrabWarningEnabled() && PhantomConfig.isTentacleGrabHudEnabled();
             case 14 -> PhantomConfig.isTentacleReachEnabled() && PhantomConfig.isTentacleReachWarning();
+            case 15 -> anySlayerWarning();
+            case 16 -> PhantomConfig.isSlayerDemonTimerEnabled() && PhantomConfig.isSlayerDemonTimerHud();
+            case 17 -> PhantomConfig.isSlayerDaggerHud();
             default -> true;
         };
+    }
+
+    private boolean visible(int i) { return shown[i] && onPage(i, kuudraPage); }
+
+    private boolean onPage(int i, boolean kuudra) {
+        if (i >= BASE_N) return abilityOnPage(abilityIds.get(i - BASE_N), kuudra);
+        if (i >= 15) return !kuudra;   // the slayer elements
+        return kuudra;
+    }
+
+    private static boolean abilityOnPage(String id, boolean kuudra) {
+        var ab = PhantomConfig.abilities();
+        String rule = isList(id) ? AbilitySettings.ruleKey(listGroup(id), "") : id;
+        if (kuudra) return ab.worksOn(rule, Island.KUUDRA.name());
+        for (Island island : Island.selectable()) {
+            if (island != Island.KUUDRA && ab.worksOn(rule, island.name())) return true;
+        }
+        return false;
+    }
+
+    private static boolean anySlayerWarning() {
+        return PhantomConfig.isSlayerSpawnAlert() || PhantomConfig.isSlayerMinibossAlert()
+                || PhantomConfig.isSlayerCocoonAlert() || PhantomConfig.isSlayerPbAlert()
+                || PhantomConfig.isSlayerGlyphNotifyEnabled() || PhantomConfig.isSlayerStakeHudEnabled()
+                || PhantomConfig.isSlayerPoisonWarningEnabled() || PhantomConfig.isSlayerFirePillar();
     }
 
     @Override
@@ -209,6 +261,18 @@ public class HudEditorScreen extends Screen {
         PhantomConfig.setTentacleReachWarnHudY(py[14]);
         PhantomConfig.setTentacleReachWarnHudScale(ps[14]);
 
+        PhantomConfig.setSlayerAlertHudX(px[15]);
+        PhantomConfig.setSlayerAlertHudY(py[15]);
+        PhantomConfig.setSlayerAlertHudScale(ps[15]);
+        PhantomConfig.setSlayerDemonHudX(px[16]);
+        PhantomConfig.setSlayerDemonHudY(py[16]);
+        PhantomConfig.setSlayerDemonHudScale(ps[16]);
+        PhantomConfig.setSlayerDaggerHudX(px[17]);
+        PhantomConfig.setSlayerDaggerHudY(py[17]);
+        PhantomConfig.setSlayerDaggerHudScale(ps[17]);
+
+        PhantomConfig.setSlayerProfitHud(px[PROFIT], py[PROFIT], ps[PROFIT]);
+
         var ab = PhantomConfig.abilities();
         for (int k = 0; k < abilityIds.size(); k++) {
             int i = BASE_N + k;
@@ -236,7 +300,7 @@ public class HudEditorScreen extends Screen {
 
         int hoveredIdx = draggingIdx >= 0 ? -1 : elementAt(mx, my);
         for (int i = 0; i < n; i++) {
-            if (!shown[i]) continue;
+            if (!visible(i)) continue;
             int[] b = box(i);
             int bx = b[0], by = b[1], bw = b[2], bh = b[3];
             boolean active = i == draggingIdx || i == hoveredIdx;
@@ -283,14 +347,32 @@ public class HudEditorScreen extends Screen {
         boolean rHov = mx >= rx && mx <= rx + 72 && my >= ry && my <= ry + 14;
         ctx.fill(rx, ry, rx + 72, ry + 14, rHov ? 0xC0444444 : 0x80333333);
         ctx.fill(rx, ry, rx + 72, ry + 1, 0xFF666666);
-        ctx.text(font, Component.literal("Reset Defaults"), rx + 4, ry + 3, 0xFFDDDDDD);
+        ctx.text(font, Component.literal("Reset Page"), rx + (72 - font.width("Reset Page")) / 2, ry + 3, 0xFFDDDDDD);
+
+        drawTab(ctx, mx, my, 0, "Kuudra", kuudraPage);
+        drawTab(ctx, mx, my, 1, "Other", !kuudraPage);
 
         super.extractRenderState(ctx, mx, my, delta);
     }
 
+    private int tabX(int tab) { return 8 + tab * (TAB_W + 2); }
+
+    private boolean overTab(int tab, double mx, double my) {
+        return mx >= tabX(tab) && mx <= tabX(tab) + TAB_W && my >= height - 22 && my <= height - 22 + TAB_H;
+    }
+
+    private void drawTab(GuiGraphicsExtractor ctx, int mx, int my, int tab, String name, boolean open) {
+        int x = tabX(tab), y = height - 22;
+        ctx.fill(x, y, x + TAB_W, y + TAB_H, open ? 0xE0003E99 : overTab(tab, mx, my) ? 0xC0444444 : 0x80333333);
+        ctx.fill(x, y, x + TAB_W, y + 1, open ? 0xFF00BBFF : 0xFF666666);
+        ctx.text(font, Component.literal(name), x + (TAB_W - font.width(name)) / 2, y + 3, open ? 0xFFFFFFFF : 0xFFAAAAAA);
+    }
+
     // ── Previews ──────────────────────────────────────────────────────────────
 
-    private record Line(int x, int y, String text) {}
+    private record Line(int x, int y, String text, int color) {
+        Line(int x, int y, String text) { this(x, y, text, 0xFFFFFFFF); }
+    }
 
     private record Element(boolean centered, boolean intAnchor, float baseScale, List<Line> lines, boolean hpBar,
                            java.util.function.Consumer<GuiGraphicsExtractor> painter, int paintW, int paintH) {
@@ -306,6 +388,7 @@ public class HudEditorScreen extends Screen {
     private static int listGroup(String id) { return Integer.parseInt(id.substring(LIST_PREFIX.length())); }
 
     private String labelOf(int i) {
+        if (i == PROFIT) return "Slayer Profit";
         if (i < BASE_N) return LABELS[i];
         String id = abilityIds.get(i - BASE_N);
         if (isList(id)) return abilityIds.size() > 1 ? "Ability Cooldowns: Group " + listGroup(id) : "Ability Cooldowns";
@@ -337,6 +420,13 @@ public class HudEditorScreen extends Screen {
 
     private Element element(int i) {
         if (i >= BASE_N) return abilityElement(i);
+        if (i == PROFIT) {
+            var type = com.phantomaddons.features.slayers.SlayerType.ENDERMAN;   // the preview shows one of them
+            return new Element(false, true, 1.0f, List.of(), false,
+                    ctx -> com.phantomaddons.features.slayers.SlayerProfitHud.drawPreview(ctx, font, type),
+                    com.phantomaddons.features.slayers.SlayerProfitHud.previewWidth(font, type),
+                    com.phantomaddons.features.slayers.SlayerProfitHud.previewHeight(type));
+        }
         int lh = font.lineHeight;
         return switch (i) {
             case 0  -> centered(3.0f, new Line(0, 0, "182"));
@@ -370,6 +460,12 @@ public class HudEditorScreen extends Screen {
             case 12 -> centered(3.0f, new Line(0, 0, "§cLEAVE BUILD!"));
             case 13 -> centered(1.0f, new Line(0, -lh / 2, "§c§l!!!"));
             case 14 -> centered(1.0f, new Line(0, -lh / 2, "§c§lINSIDE TENTACLE RANGE!"));
+            case 15 -> centered(com.phantomaddons.features.slayers.SlayerAlerts.BASE_SCALE, new Line(0, 0, "§cBOSS SPAWNED!"));
+            case 16 -> centered(com.phantomaddons.features.slayers.DemonSpawnTimer.BASE_SCALE, new Line(0, 0, "1:55",
+                    0xFF000000 | PhantomConfig.getSlayerDemonTimerColor()));
+            case 17 -> centered(com.phantomaddons.features.slayers.BlazeAttunements.BASE_SCALE,
+                    new Line(0, 0, "SPIRIT \u26688", 0xFF000000 | PhantomConfig.getSlayerSpiritColor()),
+                    new Line(0, lh + 2, "\u00a77ASHEN  \u00a7a[\u00a7fSPIRIT\u00a7a]"));
             default -> throw new IllegalArgumentException("No HUD element " + i);
         };
     }
@@ -417,6 +513,8 @@ public class HudEditorScreen extends Screen {
         lines.add(new Line(0,                          rowY, "§n§fSession§r"));
         lines.add(new Line(sesW + gap,                 rowY, "§7All Time"));
         lines.add(new Line(sesW + gap + atW + gap,     rowY, "§cReset§r"));
+        lines.add(new Line(0,                  rowY + 10, "§7Prices: §eBazaar and AH"));
+        lines.add(new Line(0,                  rowY + 20, "§7Bazaar Setting: §eInstant Sell"));
         return new Element(false, true, 1.0f, lines, false);
     }
 
@@ -465,7 +563,8 @@ public class HudEditorScreen extends Screen {
     }
 
     private int elementAt(double mx, double my) {
-        for (int i = 0; i < n; i++) if (shown[i] && hit(box(i), mx, my)) return i;
+        if (overTab(0, mx, my) || overTab(1, mx, my)) return -1;
+        for (int i = n - 1; i >= 0; i--) if (visible(i) && hit(box(i), mx, my)) return i;   // the one drawn on top
         return -1;
     }
 
@@ -486,7 +585,7 @@ public class HudEditorScreen extends Screen {
             ctx.fill( half,     -1,       half + 1, HP_BAR_H + 1, 0xFF000000);
         }
         if (e.painter() != null) e.painter().accept(ctx);
-        for (Line l : e.lines()) ctx.text(font, l.text(), lineX(e, l), l.y(), 0xFFFFFFFF, true);
+        for (Line l : e.lines()) ctx.text(font, l.text(), lineX(e, l), l.y(), l.color(), true);
         m.popMatrix();
     }
 
@@ -501,6 +600,13 @@ public class HudEditorScreen extends Screen {
         int rx = width - 82, ry = height - 22;
         if (mx >= rx && mx <= rx + 72 && my >= ry && my <= ry + 14) {
             resetDefaults();
+            return true;
+        }
+
+        for (int tab = 0; tab < 2; tab++) {
+            if (!overTab(tab, mx, my)) continue;
+            kuudraPage = tab == 0;
+            draggingIdx = -1;
             return true;
         }
 
@@ -556,6 +662,7 @@ public class HudEditorScreen extends Screen {
     public boolean isPauseScreen() { return false; }
 
     private void resetDefaults() {
+        float[] oldX = px.clone(), oldY = py.clone(), oldS = ps.clone();
         px[0] = 0.5f;   py[0] = 0.56f; ps[0] = 1.0f;
         px[1] = 0.5f;   py[1] = 0.25f; ps[1] = 1.0f;
         px[2] = 0.005f; py[2] = 0.01f; ps[2] = 1.0f;
@@ -571,6 +678,10 @@ public class HudEditorScreen extends Screen {
         px[12] = 0.5f;  py[12] = 0.25f; ps[12] = 1.0f;
         px[13] = 0.5f;  py[13] = 0.35f; ps[13] = 3.0f;
         px[14] = 0.5f;  py[14] = 0.42f; ps[14] = 2.0f;
+        px[15] = 0.5f;  py[15] = 0.3f;  ps[15] = 1.0f;
+        px[16] = 0.5f;  py[16] = 0.36f; ps[16] = 1.0f;
+        px[17] = 0.5f;  py[17] = 0.6f;  ps[17] = 1.0f;
+        px[PROFIT] = 0.01f; py[PROFIT] = 0.3f; ps[PROFIT] = 1.0f;
         for (int k = 0; k < abilityIds.size(); k++) {
             int i = BASE_N + k;
             if (isList(abilityIds.get(k))) {
@@ -578,6 +689,9 @@ public class HudEditorScreen extends Screen {
                 px[i] = d[0]; py[i] = d[1]; ps[i] = d[2];
             }
             else { px[i] = 0.4f; py[i] = Math.min(0.9f, 0.5f + 0.05f * k); ps[i] = 1.0f; }
+        }
+        for (int i = 0; i < n; i++) {
+            if (!onPage(i, kuudraPage)) { px[i] = oldX[i]; py[i] = oldY[i]; ps[i] = oldS[i]; }
         }
     }
 

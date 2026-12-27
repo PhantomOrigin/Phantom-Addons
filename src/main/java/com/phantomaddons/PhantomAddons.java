@@ -103,6 +103,9 @@ public class PhantomAddons implements ClientModInitializer {
             var nativeLava  = net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry.get(net.minecraft.world.level.material.Fluids.LAVA);
             var nativeWater = net.fabricmc.fabric.api.client.render.fluid.v1.FluidRenderingRegistry.get(net.minecraft.world.level.material.Fluids.WATER);
             LavaRenderInit.init(nativeLava, nativeWater);
+            net.fabricmc.fabric.api.client.rendering.v1.SpriteSourceRegistry.register(
+                    com.phantomaddons.features.customisation.lava.LavaGreySource.ID,
+                    com.phantomaddons.features.customisation.lava.LavaGreySource.CODEC);
         }
         ChestTracker.init();
         TabListChestSync.init();
@@ -145,6 +148,12 @@ public class PhantomAddons implements ClientModInitializer {
         SupplyProgressHud.register();
         BuildProgressHud.register();
         com.phantomaddons.features.build.StunReminder.register();
+        com.phantomaddons.features.slayers.SlayerAlerts.register();
+        com.phantomaddons.features.slayers.VampireFight.register();
+        com.phantomaddons.features.slayers.SlayerTimer.register();
+        com.phantomaddons.features.slayers.SlayerProfitHud.register();
+        com.phantomaddons.features.slayers.DemonSpawnTimer.register();
+        com.phantomaddons.features.slayers.BlazeAttunements.register();
         NotificationHud.register();
         com.phantomaddons.features.misckuudra.TuxedoWarning.register();
         com.phantomaddons.features.misckuudra.KickedTimerHud.register();
@@ -158,6 +167,7 @@ public class PhantomAddons implements ClientModInitializer {
         com.phantomaddons.features.mining.nucleus.NucleusRouteHelper.register();
 
         com.phantomaddons.features.misckuudra.profittracker.ProfitStore.load();
+        com.phantomaddons.utils.SkyBlockProfile.register();
         com.phantomaddons.features.misckuudra.profittracker.ProfitHud.register();
         registerProfitTrackerPhaseListener();
     }
@@ -192,6 +202,8 @@ public class PhantomAddons implements ClientModInitializer {
             if (!overlay) DoublePearlCoords.onChat(raw);
             if (!overlay) com.phantomaddons.logging.SupplyInteractionLogger.onChat(raw);
             if (!overlay) com.phantomaddons.features.supplies.SupplyPullPredictor.onChat(raw);
+            if (!overlay) com.phantomaddons.features.slayers.SlayerQuest.onChat(raw);
+            if (!overlay) com.phantomaddons.features.slayers.SlayerProfit.onChat(message);
             DungeonsGfs.onChat(raw);
             SoloDetector.onChat(raw);
             if (!overlay) AnnounceFresh.onChat(raw);
@@ -314,6 +326,13 @@ public class PhantomAddons implements ClientModInitializer {
     }
 
     private void registerCommands() {
+        var paPhase = net.minecraft.resources.Identifier.fromNamespaceAndPath("phantomaddons", "pa_override");
+        ClientSendMessageEvents.MODIFY_COMMAND.addPhaseOrdering(paPhase, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        ClientSendMessageEvents.MODIFY_COMMAND.register(paPhase, command -> {
+            String[] parts = command.trim().split("\\s+", 2);
+            if (!parts[0].equalsIgnoreCase("pa")) return command;
+            return parts.length == 1 ? "phantom" : "phantom " + parts[1];
+        });
         ClientSendMessageEvents.ALLOW_COMMAND.register(command -> {
             if (command.trim().equalsIgnoreCase("pa")) {
                 openGuiNextTick = true;
@@ -595,6 +614,7 @@ public class PhantomAddons implements ClientModInitializer {
             com.phantomaddons.logging.HeldItemLogger.tick(client);
             DataFeatures.tick(client);
             com.phantomaddons.features.slayers.SlayerHooks.tick(client);
+            com.phantomaddons.features.TrackerImport.tick();   // after the slayer quest is read
             com.phantomaddons.features.boss.rend.RendTracker.tick();
             com.phantomaddons.features.boss.rend.BonemerangHitTracker.tick(client);
             com.phantomaddons.features.boss.backbone.BackboneProgressBar.tick();

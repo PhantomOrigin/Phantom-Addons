@@ -1,6 +1,7 @@
 package com.phantomaddons.gui.tabs;
 
 import com.phantomaddons.PhantomConfig;
+import com.phantomaddons.features.pv.ChatCards;
 import com.phantomaddons.features.misckuudra.profile.RemoteFeatureGate;
 import com.phantomaddons.gui.Cycle;
 import com.phantomaddons.gui.MenuBuilder;
@@ -24,6 +25,19 @@ public final class ProfileViewerTab {
         m.add(new Toggle("Party Finder Shift Preview",
                 PhantomConfig::isPvPartyFinderPreview, PhantomConfig::setPvPartyFinderPreview)
                 .withTooltip("Hold Shift over a party to preview its members' profiles."));
+
+        if (ChatCards.ENABLED) m.add(new Cycle("Party Finder Join Card",
+                () -> switch (PhantomConfig.getPvCardOnJoin()) {
+                    case OFF    -> "Off";
+                    case OPEN   -> "Open";
+                    case CLOSED -> "Closed";
+                },
+                () -> PhantomConfig.setPvCardOnJoin(switch (PhantomConfig.getPvCardOnJoin()) {
+                    case OFF    -> PhantomConfig.PvCardJoin.OPEN;
+                    case OPEN   -> PhantomConfig.PvCardJoin.CLOSED;
+                    case CLOSED -> PhantomConfig.PvCardJoin.OFF;
+                }))
+                .withTooltip("Posts a profile card in your chat when someone joins through the Party Finder. Double-click a card to open or close it."));
 
         if (RemoteFeatureGate.isEnabled()) {
             m.add(new Toggle("Kuudra Profile Viewer",

@@ -44,8 +44,8 @@ public final class MenuBuilder {
         g.add(new SoundPicker("Selected Sound",
                 () -> PhantomConfig.getNotificationSoundId(soundKey),
                 v  -> PhantomConfig.setNotificationSoundId(soundKey, v)));
-        g.add(new RangeSlider("Volume", 0f, 100f, "%.0f%%",
-                () -> Math.min(1f, PhantomConfig.getNotificationSoundVolume(soundKey)) * 100f,
+        g.add(new RangeSlider("Volume", 0f, 200f, "%.0f%%",
+                () -> Math.min(2f, PhantomConfig.getNotificationSoundVolume(soundKey)) * 100f,
                 v  -> PhantomConfig.setNotificationSoundVolume(soundKey, v / 100f)));
         g.add(new RangeSlider("Pitch", 0.1f, 4f, "%.2f",
                 () -> PhantomConfig.getNotificationSoundPitch(soundKey),

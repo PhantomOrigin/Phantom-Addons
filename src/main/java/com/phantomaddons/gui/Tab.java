@@ -15,8 +15,11 @@ enum Tab {
 
     MINING_NUCLEUS("Mining", "Nucleus", MiningTab::build),
 
+    SLAYERS_GENERAL(  "Slayers", "General",  GeneralSlayerTab::build),
     SLAYERS_WOLF(     "Slayers", "Wolf",     WolfSlayerTab::build),
     SLAYERS_ENDERMAN( "Slayers", "Enderman", EndermanSlayerTab::build),
+    SLAYERS_BLAZE(    "Slayers", "Blaze",    BlazeSlayerTab::build),
+    SLAYERS_VAMPIRE(  "Slayers", "Vampire",  VampireSlayerTab::build),
 
     SUPPLIES(   "Kuudra", "Supplies", SuppliesTab::build),
     BUILD(      "Kuudra", "Build",    BuildTab::build),

@@ -610,7 +610,7 @@ public class PhantomScreen extends Screen {
 
         if (n instanceof Group g) {
             float childAnim = ancestorAnim * animOf(g);
-            if (childAnim > 0.002f) {
+            if (childAnim > 0.002f && !g.children.isEmpty()) {
                 y[0] += Math.round(GROUP_PAD_B * childAnim);
                 for (Node c : g.children)
                     layoutNode(c, depth + 1, baseX, baseW, childAnim, y, out);
@@ -740,7 +740,7 @@ public class PhantomScreen extends Screen {
                 return true;
             }
         }
-        EXPANDED.put(g.key, !isExpanded(g));
+        if (g.expandable()) EXPANDED.put(g.key, !isExpanded(g));
         return true;
     }
 
@@ -754,6 +754,8 @@ public class PhantomScreen extends Screen {
     public boolean mouseDragged(MouseButtonEvent screenClick, double screenDx, double screenDy) {
         MouseButtonEvent click = inMenu(screenClick);
         double dx = screenDx / zoom, dy = screenDy / zoom;
+        Popup picker = openPicker();
+        if (picker != null && picker.popupDrag(click.x(), click.y())) return true;
         if (draggingScroll) {
             setScrollFromThumb(click.y() - sbThumbH / 2.0);
             return true;
@@ -766,6 +768,7 @@ public class PhantomScreen extends Screen {
     public boolean mouseReleased(MouseButtonEvent screenClick) {
         MouseButtonEvent click = inMenu(screenClick);
         draggingScroll = false;
+        for (Feature f : allLeaves) if (f instanceof Popup p) p.popupRelease();
         if (dragFeature != null) { dragFeature.onUp(); dragFeature = null; }
         return super.mouseReleased(click);
     }
@@ -890,12 +893,13 @@ public class PhantomScreen extends Screen {
         }
 
         roundedFill(ctx, px, py + HEADER_H, px + SIDEBAR_W, py + PANEL_H, C_SIDEBAR, PANEL_RADIUS, false, false, true, false);
-        renderTabs(ctx, px, py, mx, my);
-        renderSidebarBar(ctx, px, py, mx, my);
-        renderContent(ctx, mx, my);
+        Popup picker = openPicker();
+        int underX = picker == null ? mx : -10_000, underY = picker == null ? my : -10_000;
+        renderTabs(ctx, px, py, underX, underY);
+        renderSidebarBar(ctx, px, py, underX, underY);
+        renderContent(ctx, underX, underY);
         hairline(ctx, px, py + HEADER_H - 1, px + PANEL_W, py + HEADER_H, C_ACCENT);
         hairline(ctx, px + SIDEBAR_W - 1, py + HEADER_H, px + SIDEBAR_W, py + PANEL_H, C_BORDER);
-        Popup picker = openPicker();
         if (picker != null) {
             picker.setArea(cx(), cy(), cw(), ch());
             picker.renderPopup(ctx, this, mx, my);
@@ -1366,7 +1370,7 @@ public class PhantomScreen extends Screen {
                                    int x, int y, int w, int mx, int my) {
         boolean hov = mx >= x && mx <= x + w && my >= y && my <= y + ROW_H;
         boolean toggled = g.get != null && g.set != null;
-        boolean open = isExpanded(g);
+        boolean open = g.expandable() && isExpanded(g);
 
         if (hov) ctx.fill(x, y, x + w, y + ROW_H, overlay(0x08));
 
@@ -1376,7 +1380,7 @@ public class PhantomScreen extends Screen {
         if (g.warning()) drawWarningMark(ctx, font, x + 8 + font.width(g.nameLabel) + 4, y);
 
         int arrowX = toggled ? x + w - 34 - 8 - 16 : x + w - 18;
-        drawChevron(ctx, arrowX, y + ROW_H / 2, animOf(g), open || hov ? C_ACCENT : C_TEXT_DIM);
+        if (g.expandable()) drawChevron(ctx, arrowX, y + ROW_H / 2, animOf(g), open || hov ? C_ACCENT : C_TEXT_DIM);
 
         if (toggled) {
             Float knobAnim = GROUP_TOGGLE_ANIM.get(g.key);

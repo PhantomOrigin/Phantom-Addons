@@ -292,10 +292,10 @@ public final class KuudraLootTables {
                 double essencePrice = CroesusListener.bazaarSellPrice(KuudraDrops.CRIMSON_ESSENCE);
                 return essencePrice > 0 ? essence * essencePrice * PhantomConfig.getSalvageEssenceMultiplier() : -1;
             }
-            return PriceCache.getBin(id);
+            return CroesusListener.binPrice(id);
         }
 
-        if (type == B) return PriceCache.getBin(id);
+        if (type == B) return CroesusListener.binPrice(id);
 
         double price = CroesusListener.bazaarSellPrice(id);
         if (price > 0 && KuudraDrops.CRIMSON_ESSENCE.equals(id)) {

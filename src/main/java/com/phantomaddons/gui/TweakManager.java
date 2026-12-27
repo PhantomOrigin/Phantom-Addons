@@ -66,7 +66,11 @@ final class TweakManager {
             List<Entry> snap = new ArrayList<>();
             for (String id : com.phantomaddons.PhantomConfig.modifiedTweaks(kind == Kind.SOUNDS))
                 snap.add(AudioVisualTweaks.describe(kind, id));
-            snap.sort((a, b) -> a.display().compareToIgnoreCase(b.display()));
+            boolean sounds = kind == Kind.SOUNDS;
+            snap.sort(java.util.Comparator
+                    .comparingLong((Entry e) -> com.phantomaddons.PhantomConfig.tweakLastUsed(sounds, e.id()))
+                    .reversed()
+                    .thenComparing(Entry::display, String.CASE_INSENSITIVE_ORDER));
             recentSnapshot = snap;
         }
     }

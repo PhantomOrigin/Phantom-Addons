@@ -2,6 +2,7 @@ package com.phantomaddons.features.misckuudra.profittracker;
 
 import com.phantomaddons.PhantomConfig;
 import com.phantomaddons.phase.KuudraPhaseTracker;
+import com.phantomaddons.utils.CrossedLines;
 import com.phantomaddons.utils.KuudraTierDetector;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
@@ -25,6 +26,12 @@ public final class ProfitHud {
     private static int sessionX, sessionW;
     private static int allTimeX, allTimeW;
     private static int resetX,   resetW;
+
+    private record Row(String key, int x, String text) {
+        String id() { return "kuudra:" + key; }
+    }
+
+    private static final java.util.List<Row> drawn = new java.util.ArrayList<>(); // the lines last drawn, for clicks
 
     private ProfitHud() {}
 
@@ -60,7 +67,7 @@ public final class ProfitHud {
         if (mc.player == null) return;
         int sw = mc.getWindow().getGuiScaledWidth();
         int sh = mc.getWindow().getGuiScaledHeight();
-        renderCore(ctx, mc, sw, sh);
+        renderCore(ctx, mc, sw, sh, mc.gui.screen() != null);
     }
 
 
@@ -75,10 +82,19 @@ public final class ProfitHud {
             if (lx >= resetX   && lx < resetX   + resetW)   { ProfitStore.resetSession();        return true; }
         }
 
+        int at = ly >= LINE_H ? ly / LINE_H - 1 : -1;
+        if (at >= 0 && at < drawn.size()) {
+            Row row = drawn.get(at);
+            if (lx >= row.x() && lx < row.x() + Minecraft.getInstance().font.width(row.text())) {
+                PhantomConfig.toggleTrackerLine(row.id());
+                return true;
+            }
+        }
+
         return false;
     }
 
-    private static void renderCore(GuiGraphicsExtractor ctx, Minecraft mc, int screenW, int screenH) {
+    private static void renderCore(GuiGraphicsExtractor ctx, Minecraft mc, int screenW, int screenH, boolean menu) {
         float hudX  = PhantomConfig.getProfitHudX()    * screenW;
         float hudY  = PhantomConfig.getProfitHudY()    * screenH;
         float scale = PhantomConfig.getProfitHudScale();
@@ -99,38 +115,31 @@ public final class ProfitHud {
         draw(ctx, mc, 0, y, "§6§lProfit Tracker §7(" + (session ? "Session" : "All Time") + ")");
         y += LINE_H;
 
-        draw(ctx, mc, 0, y, "§bTotal Gains:§r " + fmt(s.totalGains()));
-        y += LINE_H;
-        draw(ctx, mc, INDENT, y, "§7Items: " + fmt(s.itemsValue() + s.attributeValue()));
-        y += LINE_H;
-        draw(ctx, mc, INDENT, y, "§7Essence: " + fmt(s.essenceValue()));
-        y += LINE_H;
-        draw(ctx, mc, 0, y, "§bTotal Expenses:§r " + fmt(-s.totalExpenses()));
-        y += LINE_H;
-        draw(ctx, mc, INDENT, y, "§7Keys: " + fmt(-s.keyCost()));
-        y += LINE_H;
-        draw(ctx, mc, INDENT, y, "§7Kismets: " + fmt(-s.kismetCost()));
-        y += LINE_H;
-        draw(ctx, mc, INDENT, y, "§7Wheel of Fate: " + fmt(-s.wheelCost()));
-        y += LINE_H;
-
         long profit = s.profit();
-        draw(ctx, mc, 0, y, "§bTotal Profit:§r " + (profit >= 0 ? "§a" : "§c") + fmt(profit));
-        y += LINE_H;
-
-        draw(ctx, mc, 0, y, "§bTotal Runs:§r " + s.runs());
-        y += LINE_H;
-
-        draw(ctx, mc, 0, y, "§bProfit/Run:§r " + fmt(s.profitPerRun()));
-        y += LINE_H;
-
         double runsPerHour = s.runsPerHour();
-        draw(ctx, mc, 0, y, "§bRuns/Hour:§r " + (runsPerHour > 0
-                ? "§f" + String.format(Locale.US, "%.1f", runsPerHour) + "§r" : "§7N/A§r"));
-        y += LINE_H;
-
-        draw(ctx, mc, 0, y, "§bProfit/Hour:§r " + (runsPerHour > 0 ? fmt(s.profitPerHour()) : "§7N/A§r"));
-        y += LINE_H;
+        Row[] rows = {
+                new Row("gains", 0, "§bTotal Gains:§r " + fmt(s.totalGains())),
+                new Row("items", INDENT, "§7Items: " + fmt(s.itemsValue() + s.attributeValue())),
+                new Row("essence", INDENT, "§7Essence: " + fmt(s.essenceValue())),
+                new Row("expenses", 0, "§bTotal Expenses:§r " + fmt(-s.totalExpenses())),
+                new Row("keys", INDENT, "§7Keys: " + fmt(-s.keyCost())),
+                new Row("kismets", INDENT, "§7Kismets: " + fmt(-s.kismetCost())),
+                new Row("wheel", INDENT, "§7Wheel of Fate: " + fmt(-s.wheelCost())),
+                new Row("profit", 0, "§bTotal Profit:§r " + (profit >= 0 ? "§a" : "§c") + fmt(profit)),
+                new Row("runs", 0, "§bTotal Runs:§r " + s.runs()),
+                new Row("perRun", 0, "§bProfit/Run:§r " + fmt(s.profitPerRun())),
+                new Row("runRate", 0, "§bRuns/Hour:§r " + (runsPerHour > 0
+                        ? "§f" + String.format(Locale.US, "%.1f", runsPerHour) + "§r" : "§7N/A§r")),
+                new Row("perHour", 0, "§bProfit/Hour:§r " + (runsPerHour > 0 ? fmt(s.profitPerHour()) : "§7N/A§r")),
+        };
+        drawn.clear();
+        for (Row row : rows) {
+            boolean crossed = PhantomConfig.isTrackerLineCrossed(row.id());
+            if (crossed && !menu) continue;
+            drawn.add(row);
+            draw(ctx, mc, row.x(), y, crossed ? CrossedLines.strike(row.text()) : row.text());
+            y += LINE_H;
+        }
 
         y += 2;
         row1Y = y;
@@ -150,7 +159,6 @@ public final class ProfitHud {
         draw(ctx, mc, sessionX, y, session  ? "§n§fSession§r" : "§7Session");
         draw(ctx, mc, allTimeX, y, !session ? "§n§fAll Time§r" : "§7All Time");
         draw(ctx, mc, resetX,   y, "§cReset§r");
-        y += LINE_H;
 
         m.popMatrix();
     }

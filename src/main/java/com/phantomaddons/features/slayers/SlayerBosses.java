@@ -20,18 +20,16 @@ import java.util.regex.Pattern;
 
 public final class SlayerBosses {
 
-    public enum Kind { WOLF, ENDERMAN }
-
     public enum Chief { HOWLING, EXPLODING, WARRIOR, RANGER }
 
     public static final class Boss {
-        public final Kind kind;
+        public final SlayerType kind;
         public final ArmorStand stand;
         public final LivingEntity entity;   // null when no mob was found under the nametag
         public final String text;
         public final double hpFraction;     // -1 when the nametag has no health in it
 
-        Boss(Kind kind, ArmorStand stand, LivingEntity entity, String text, double hpFraction) {
+        Boss(SlayerType kind, ArmorStand stand, LivingEntity entity, String text, double hpFraction) {
             this.kind = kind; this.stand = stand; this.entity = entity; this.text = text; this.hpFraction = hpFraction;
         }
 
@@ -55,27 +53,33 @@ public final class SlayerBosses {
 
     private static final Pattern HP = Pattern.compile("([\\d.,]+)\\s*([kKmMbB]?)\\s*/\\s*([\\d.,]+)\\s*([kKmMbB]?)");
 
+    private static final Pattern OWNER = Pattern.compile(
+            "^(?:Spawned by: ([A-Za-z0-9_]{1,16})|([A-Za-z0-9_]{1,16})['\u2019]s? SLAYER BOSS)$");
+
     private static volatile Boss wolfBoss;
     private static volatile Boss endermanBoss;
     private static volatile List<ChiefMob> chiefs = Collections.emptyList();
+    private static volatile Boss myBoss;
 
     private SlayerBosses() {}
 
     public static Boss wolfBoss()     { return wolfBoss; }
     public static Boss endermanBoss() { return endermanBoss; }
     public static List<ChiefMob> chiefs() { return chiefs; }
+    public static Boss mine()         { return myBoss; }
 
     public static boolean anyFeatureActive() {
         return PhantomConfig.isSlayerLaserPredictionEnabled()
                 || PhantomConfig.isSlayerChiefSolverEnabled()
-                || PhantomConfig.isSlayerWolfBossEnabled()
-                || PhantomConfig.isSlayerEndermanBossEnabled();
+                || PhantomConfig.isSlayerHighlight()
+                || SlayerQuest.bossAlive();
     }
 
     public static void clear() {
         wolfBoss = null;
         endermanBoss = null;
         chiefs = Collections.emptyList();
+        myBoss = null;
     }
 
     public static void tick(Minecraft mc) {
@@ -86,6 +90,7 @@ public final class SlayerBosses {
         List<String> namedText = new ArrayList<>();
         List<ArmorStand> mine = new ArrayList<>();
         List<LivingEntity> mobs = new ArrayList<>();
+        List<LivingEntity> npcs = new ArrayList<>();   // the Vampire boss is a player model
         boolean anyOwner = false;
 
         for (Entity e : mc.level.entitiesForRendering()) {
@@ -102,6 +107,8 @@ public final class SlayerBosses {
                 }
             } else if (e instanceof LivingEntity le && !(e instanceof Player) && !le.isRemoved()) {
                 mobs.add(le);
+            } else if (e instanceof Player p && p != mc.player && p.getUUID().version() != 4) {
+                npcs.add(p);
             }
         }
 
@@ -112,12 +119,12 @@ public final class SlayerBosses {
         for (int i = 0; i < named.size(); i++) {
             ArmorStand as = named.get(i);
             String text = namedText.get(i);
-            Kind kind = bossKind(text);
+            SlayerType kind = bossKind(text);
             if (kind == null || !owned(as, mine, anyOwner)) continue;
             LivingEntity mob = nearestMob(as, mobs, claimed, kind);
             if (mob != null) claimed.add(mob);
             Boss b = new Boss(kind, as, mob, text, hpFraction(text));
-            if (kind == Kind.WOLF) { if (wolf == null) wolf = b; }
+            if (kind == SlayerType.WOLF) { if (wolf == null) wolf = b; }
             else if (ender == null) ender = b;
         }
 
@@ -134,15 +141,88 @@ public final class SlayerBosses {
         wolfBoss = wolf;
         endermanBoss = ender;
         chiefs = found;
+        myBoss = findMine(mc, self, named, namedText, mobs, npcs);
+    }
+
+    private static Boss findMine(Minecraft mc, String self, List<ArmorStand> named, List<String> namedText,
+                                 List<LivingEntity> mobs, List<LivingEntity> npcs) {
+        SlayerType type = SlayerQuest.type();
+        if (type == null || !SlayerQuest.bossAlive()) return null;
+
+        List<ArmorStand> owners = new ArrayList<>();
+        List<String> ownerNames = new ArrayList<>();
+        for (int i = 0; i < named.size(); i++) {
+            String by = owner(namedText.get(i));
+            if (by == null) continue;
+            owners.add(named.get(i));
+            ownerNames.add(by);
+        }
+
+        int pick = -1;
+        boolean pickOwned = false;
+        double pickSq = Double.MAX_VALUE;
+        for (int i = 0; i < named.size(); i++) {
+            if (!type.matches(namedText.get(i)) || hpFraction(namedText.get(i)) == 0) continue;
+            ArmorStand as = named.get(i);
+            String by = ownerAt(as, owners, ownerNames);
+            if (by != null && !by.equalsIgnoreCase(self)) continue;
+            boolean owned = by != null;
+            double d = as.distanceToSqr(mc.player);
+            if (pick < 0 || (owned && !pickOwned) || (owned == pickOwned && d < pickSq)) {
+                pickSq = d;
+                pickOwned = owned;
+                pick = i;
+            }
+        }
+        if (pick < 0) return null;
+
+        ArmorStand stand = named.get(pick);
+        String text = namedText.get(pick);
+        LivingEntity mob = nearestMob(stand, type == SlayerType.VAMPIRE ? npcs : mobs, new HashSet<>(), type);
+        return new Boss(type, stand, mob, text, hpFraction(text));
+    }
+
+    static boolean belongsToMe(Minecraft mc, ArmorStand tag) {
+        List<ArmorStand> owners = new ArrayList<>();
+        List<String> ownerNames = new ArrayList<>();
+        for (Entity e : mc.level.entitiesForRendering()) {
+            if (!(e instanceof ArmorStand as) || as.getCustomName() == null) continue;
+            String by = owner(TextUtil.stripColor(as.getCustomName().getString()));
+            if (by == null) continue;
+            owners.add(as);
+            ownerNames.add(by);
+        }
+        String by = ownerAt(tag, owners, ownerNames);
+        return by == null || by.equalsIgnoreCase(mc.player.getName().getString());
+    }
+
+    private static String owner(String text) {
+        Matcher m = OWNER.matcher(text.trim());
+        if (!m.matches()) return null;
+        return m.group(1) != null ? m.group(1) : m.group(2);
+    }
+
+    private static String ownerAt(ArmorStand tag, List<ArmorStand> owners, List<String> ownerNames) {
+        String by = null;
+        double nearest = 2.25;
+        for (int i = 0; i < owners.size(); i++) {
+            ArmorStand o = owners.get(i);
+            double dx = o.getX() - tag.getX(), dz = o.getZ() - tag.getZ(), sq = dx * dx + dz * dz;
+            if (sq <= nearest && Math.abs(o.getY() - tag.getY()) <= 3.5) {
+                nearest = sq;
+                by = ownerNames.get(i);
+            }
+        }
+        return by;
     }
 
     private static boolean isOwnerText(String text) {
         return text.contains("SLAYER BOSS") || text.contains("Spawned by");
     }
 
-    private static Kind bossKind(String text) {
-        if (text.contains("Packmaster")) return Kind.WOLF;
-        if (text.contains("Voidgloom Seraph")) return Kind.ENDERMAN;
+    private static SlayerType bossKind(String text) {
+        if (SlayerType.WOLF.matches(text)) return SlayerType.WOLF;
+        if (SlayerType.ENDERMAN.matches(text)) return SlayerType.ENDERMAN;
         return null;
     }
 
@@ -165,7 +245,7 @@ public final class SlayerBosses {
         return false;
     }
 
-    private static LivingEntity nearestMob(ArmorStand stand, List<LivingEntity> mobs, Set<Entity> claimed, Kind boss) {
+    private static LivingEntity nearestMob(ArmorStand stand, List<LivingEntity> mobs, Set<Entity> claimed, SlayerType boss) {
         LivingEntity best = null;
         double bestD = Double.MAX_VALUE;
         for (LivingEntity m : mobs) {
@@ -175,9 +255,14 @@ public final class SlayerBosses {
             if (dx * dx + dz * dz > 4.0 || dy < -1.5 || dy > 4.5) continue;
             double d = dx * dx + dz * dz + dy * dy * 0.25;
             if (boss != null) {
-                boolean fits = boss == Kind.WOLF
-                        ? m instanceof net.minecraft.world.entity.animal.wolf.Wolf
-                        : m.getType().toShortString().equals("enderman");
+                boolean fits = switch (boss) {
+                    case ZOMBIE   -> m.getType().toShortString().equals("zombie");
+                    case SPIDER   -> m.getType().toShortString().endsWith("spider");
+                    case WOLF     -> m instanceof net.minecraft.world.entity.animal.wolf.Wolf;
+                    case ENDERMAN -> m.getType().toShortString().equals("enderman");
+                    case BLAZE    -> m.getType().toShortString().equals("blaze");
+                    case VAMPIRE  -> m instanceof Player;
+                };
                 if (!fits) d += 100;
             }
             if (d < bestD) { bestD = d; best = m; }

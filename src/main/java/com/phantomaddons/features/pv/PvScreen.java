@@ -185,6 +185,26 @@ public final class PvScreen extends Screen {
 
     public static final int PAGE_KUUDRA = 4;
 
+    private boolean cardOnly;
+    private boolean quiet;
+    private CompletableFuture<com.google.gson.JsonObject> kickStats;
+
+    static PvScreen forCard(String name, UUID uuid, boolean automatic, CompletableFuture<com.google.gson.JsonObject> kickStats) {
+        return new PvScreen(name, uuid, automatic, kickStats);
+    }
+
+    private PvScreen(String name, UUID uuid, boolean automatic, CompletableFuture<com.google.gson.JsonObject> kickStats) {
+        super(Component.literal("Profile Card"));
+        this.cardOnly = true;
+        this.quiet = automatic;
+        this.kickStats = kickStats;
+        PvConstants.preload();
+        PvIconRepo.load();
+        load(name, uuid);
+    }
+
+    String cardError() { return data == null ? error : null; }
+
 
     private List<String> party;
     private PvData[] partyData;
@@ -236,11 +256,11 @@ public final class PvScreen extends Screen {
         int seq = ++loadSeq;
         requestedName = name;
         Minecraft mc = Minecraft.getInstance();
-        if (uuid != null && name != null) PvPlayerModel.prefetch(uuid, name);
+        if (uuid != null && name != null && !cardOnly) PvPlayerModel.prefetch(uuid, name);
         PvFetcher.peek(name, uuid).whenComplete((d, err) -> mc.execute(() -> {
             if (seq == loadSeq && d != null && data == null) adopt(d);
         }));
-        PvFetcher.fetch(name, uuid).whenComplete((d, err) -> mc.execute(() -> {
+        (cardOnly ? PvFetcher.fetchCard(name, uuid, kickStats) : PvFetcher.fetch(name, uuid)).whenComplete((d, err) -> mc.execute(() -> {
             if (seq != loadSeq) return;
             if (err != null) {
                 if (data == null) error = rootMessage(err);
@@ -266,11 +286,11 @@ public final class PvScreen extends Screen {
         profileIdx = d.selectedIndex();
         if (samePlayer && keepProfile != null)
             for (int i = 0; i < d.profiles.size(); i++) if (d.profiles.get(i).id().equals(keepProfile)) profileIdx = i;
-        if (model == null || !samePlayer) model = new PvPlayerModel(d.uuid, d.name);
+        if (!cardOnly && (model == null || !samePlayer)) model = new PvPlayerModel(d.uuid, d.name);
         modelView = null;
         petIcons.clear();
         view(profileIdx);
-        PvFetcher.noteViewed(d);
+        if (!quiet) PvFetcher.noteViewed(d);
     }
 
     private void openPlayer(PvFetcher.Recent r) {

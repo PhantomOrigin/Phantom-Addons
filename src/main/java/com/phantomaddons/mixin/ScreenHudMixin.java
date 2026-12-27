@@ -2,6 +2,7 @@ package com.phantomaddons.mixin;
 
 import com.phantomaddons.features.boss.backbone.BackboneProgressBarHud;
 import com.phantomaddons.features.misckuudra.profittracker.ProfitHud;
+import com.phantomaddons.features.slayers.SlayerProfitHud;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
@@ -21,5 +22,6 @@ public abstract class ScreenHudMixin {
             ctx.nextStratum();
             ProfitHud.renderInScreen(ctx);
         }
+        SlayerProfitHud.renderInScreen(ctx);
     }
 }

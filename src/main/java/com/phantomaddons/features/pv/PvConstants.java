@@ -40,6 +40,9 @@ public final class PvConstants {
     public static JsonObject misc()            { return get("misc", NEU + "misc.json"); }
     public static JsonObject collections()     { return get("collections", COLLECTIONS); }
     public static JsonObject museum()          { return get("museum", NEU + "museum.json"); }
+    public static boolean slashedPricing() {
+        return com.phantomaddons.utils.MayorPerks.has("SLASHED Pricing");
+    }
     public static JsonObject lowestBins()      { return get("lowestbin", LOWEST_BIN, null, PRICE_MAX_AGE_MS); }
     public static JsonObject bazaar()          { return get("bazaar", BAZAAR, PvConstants::bazaarBuyPrices, PRICE_MAX_AGE_MS); }
 

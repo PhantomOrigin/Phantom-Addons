@@ -31,6 +31,7 @@ public final class Group extends Node {
 
     public Group withTooltip(String t) { this.tooltip = t; return this; }
     public Group withWarning(BooleanSupplier when, String text) { this.warnWhen = when; this.warnText = text; return this; }
+    boolean expandable() { return !children.isEmpty() || populate != null; }
     boolean warning() { return warnWhen != null && warnWhen.getAsBoolean(); }
     public Group dynamic(Supplier<Object> stamp, Consumer<Group> populate) {
         this.stamp = stamp;

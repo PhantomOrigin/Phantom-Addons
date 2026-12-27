@@ -71,6 +71,8 @@ public abstract class WorldRendererMixin {
         com.phantomaddons.features.mining.nucleus.NucleusRouteRenderer.render(matrices, camera, tickDelta);
         IchorRadiusRenderer.render(matrices, camera, tickDelta);
         com.phantomaddons.features.misckuudra.FireVeilOverlay.render(matrices, camera, tickDelta);
+        com.phantomaddons.features.slayers.BloodIchorLine.render(matrices, camera, tickDelta);
+        com.phantomaddons.features.slayers.DemonSpawnTimerRenderer.render(matrices, camera, tickDelta);
         CannonHitboxRenderer.render(matrices, camera, tickDelta);
         DataFeatures.renderTentacleHighlights(matrices, camera, tickDelta);
         DpsWaypoint.render(matrices, camera, tickDelta);

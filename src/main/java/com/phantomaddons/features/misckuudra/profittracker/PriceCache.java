@@ -14,6 +14,12 @@ public final class PriceCache {
     private static final ConcurrentHashMap<String, Entry> bazaarBuy  = new ConcurrentHashMap<>();
     private static final ConcurrentHashMap<String, Entry> bins       = new ConcurrentHashMap<>();
 
+    private static final ConcurrentHashMap<String, Double> npc = new ConcurrentHashMap<>();
+
+    public static void putNpc(String id, double price) { npc.put(id.toUpperCase(), price); }
+    public static double getNpc(String id)             { return id == null ? -1 : npc.getOrDefault(id.toUpperCase(), -1.0); }
+    public static boolean npcNeedsFetch()              { return npc.isEmpty(); }
+
     private static volatile long lastBazaarFetchMs = 0;
     private static volatile long lastBinsFetchMs   = 0;
 
@@ -41,7 +47,7 @@ public final class PriceCache {
     public static void markBinsFetched()   { lastBinsFetchMs   = System.currentTimeMillis(); }
 
     public static void clear() {
-        bazaarSell.clear(); bazaarBuy.clear(); bins.clear();
+        bazaarSell.clear(); bazaarBuy.clear(); bins.clear(); npc.clear();
         lastBazaarFetchMs = 0; lastBinsFetchMs = 0;
     }
 

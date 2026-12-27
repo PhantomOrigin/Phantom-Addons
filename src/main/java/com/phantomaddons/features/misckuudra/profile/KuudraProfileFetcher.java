@@ -60,6 +60,30 @@ public final class KuudraProfileFetcher {
         });
     }
 
+    public static void fetchFromCard(String playerName, CompletableFuture<JsonObject> stats, Consumer<KuudraProfileData> callback) {
+        String key = playerName.toLowerCase();
+        CacheEntry cached = CACHE.get(key);
+        if (cached != null && System.currentTimeMillis() - cached.timestamp() < CACHE_MS) {
+            callback.accept(cached.data());
+            return;
+        }
+        stats.whenComplete((root, err) -> {
+            if (root != null) {
+                try {
+                    KuudraProfileData data = new KuudraProfileData(playerName);
+                    parseInto(data, root);
+                    data.loaded = true;
+                    CACHE.put(key, new CacheEntry(data, System.currentTimeMillis()));
+                    callback.accept(data);
+                    return;
+                } catch (RuntimeException e) {
+                    PhantomAddons.LOGGER.warn("[KuudraProfile] Unreadable card stats for {}: {}", playerName, e.toString());
+                }
+            }
+            fetchAsync(playerName, callback);
+        });
+    }
+
     private static void parseInto(KuudraProfileData data, JsonObject root) {
         data.nameTag = strOrNull(root, "nameTag");
         data.skyblockLevel = intOr(root, "skyblockLevel", -1);

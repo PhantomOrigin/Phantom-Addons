@@ -69,7 +69,6 @@ public class SodiumFluidRendererMixin {
         float   opacity        = PhantomConfig.getLavaOpacity();
         boolean colorOverride  = PhantomConfig.isLavaColorOverride();
         int     userColor      = PhantomConfig.getLavaColor();
-        boolean baseIsLavaTexture = !PhantomConfig.isLavaAsWater();
 
         int[] quadColors = ((DefaultFluidRendererAccessor) (Object) this).getQuadColors();
         float[] brightnessArr = ((DefaultFluidRendererAccessor) (Object) this).getBrightness();
@@ -84,25 +83,7 @@ public class SodiumFluidRendererMixin {
                 int ug = (userColor >>  8) & 0xFF;
                 int ub =  userColor        & 0xFF;
 
-                int sr =  abgr        & 0xFF;
-                int sg = (abgr >>  8) & 0xFF;
-                int sb = (abgr >> 16) & 0xFF;
-
-                int finalR, finalG, finalB;
-
-                if (baseIsLavaTexture) {
-                    int luma = Math.max(0, Math.min(255,
-                            (int) Math.round(0.2126 * sr + 0.7152 * sg + 0.0722 * sb)));
-                    finalR = (luma * ur) / 255;
-                    finalG = (luma * ug) / 255;
-                    finalB = (luma * ub) / 255;
-                } else {
-                    finalR = (sr * ur) / 255;
-                    finalG = (sg * ug) / 255;
-                    finalB = (sb * ub) / 255;
-                }
-
-                quadColors[i] = (alpha << 24) | (finalB << 16) | (finalG << 8) | finalR;
+                quadColors[i] = (alpha << 24) | (ub << 16) | (ug << 8) | ur;
                 brightnessArr[i] = 1.0f;
             } else {
                 quadColors[i] = (abgr & 0x00FFFFFF) | (alpha << 24);

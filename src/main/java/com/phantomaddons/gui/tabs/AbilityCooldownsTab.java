@@ -10,7 +10,7 @@ import com.phantomaddons.gui.InfoRow;
 import com.phantomaddons.gui.IslandPicker;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.RawTextInput;
-import com.phantomaddons.gui.RgbInput;
+import com.phantomaddons.gui.ColorPicker;
 import com.phantomaddons.gui.Theme;
 import com.phantomaddons.gui.Toggle;
 
@@ -112,10 +112,10 @@ public final class AbilityCooldownsTab {
         g.add(new Toggle("Show As Bar",
                 () -> cfg().style(group).bar,
                 v -> edit(s -> s.editStyle(group).bar = v)));
-        g.add(new RgbInput("Cooldown Colour",
+        g.add(new ColorPicker("Cooldown Colour",
                 () -> cfg().style(group).cooldownColor,
                 v -> edit(s -> s.editStyle(group).cooldownColor = v & 0xFFFFFF)));
-        g.add(new RgbInput("Active Time Colour",
+        g.add(new ColorPicker("Active Time Colour",
                 () -> cfg().style(group).activeColor,
                 v -> edit(s -> s.editStyle(group).activeColor = v & 0xFFFFFF)));
     }

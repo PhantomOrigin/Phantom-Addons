@@ -76,14 +76,17 @@ public final class ChestValueOverlay {
         if (a.detectedTier() > 0) cachedTier = a.detectedTier();
 
         ProfitRun run = new ProfitRun();
-        run.itemsValue     = a.itemsValue();
-        run.attributeValue = a.attributeValue();
-        run.essenceValue   = a.essenceValue();
-        run.keyCost        = freeChest ? 0 : CroesusListener.calculateKeyCost(cachedTier);
-        run.kismetCost     = a.kismetAlreadyUsed()
-                ? (long) CroesusListener.bazaarBuyPrice(KuudraDrops.KISMET_FEATHER) : 0;
-        run.wheelCost      = a.wheelAlreadyUsed()
-                ? (long) Math.max(0, PriceCache.getBin(KuudraDrops.WHEEL_OF_FATE)) : 0;
+        run.prices = new java.util.EnumMap<>(PhantomConfig.PriceMode.class);
+        for (var priced : a.byMode().entrySet()) {
+            run.prices.put(priced.getKey(), CroesusListener.pricedAs(priced.getKey(), () -> values(a, priced.getValue())));
+        }
+        ProfitRun.Values shown = run.prices.get(PhantomConfig.getKuudraPriceMode());
+        run.itemsValue     = shown.itemsValue;
+        run.attributeValue = shown.attributeValue;
+        run.essenceValue   = shown.essenceValue;
+        run.keyCost        = shown.keyCost;
+        run.kismetCost     = shown.kismetCost;
+        run.wheelCost      = shown.wheelCost;
         run.tier           = cachedTier;
         run.durationMs     = (long) (com.phantomaddons.features.misckuudra.splits.KuudraSplitTimer.getTotalRunTime() * 1000.0);
         run.timestamp      = System.currentTimeMillis();
@@ -92,6 +95,19 @@ public final class ChestValueOverlay {
         ProfitStore.setLastCommittedTier(cachedTier);
 
         hasCommitted = true;
+    }
+
+    private static ProfitRun.Values values(CroesusListener.ChestAnalysis a, long[] gains) {
+        ProfitRun.Values v = new ProfitRun.Values();
+        v.itemsValue     = gains[0];
+        v.attributeValue = gains[1];
+        v.essenceValue   = gains[2];
+        v.keyCost        = freeChest ? 0 : CroesusListener.calculateKeyCost(cachedTier);
+        v.kismetCost     = a.kismetAlreadyUsed()
+                ? (long) CroesusListener.bazaarBuyPrice(KuudraDrops.KISMET_FEATHER) : 0;
+        v.wheelCost      = a.wheelAlreadyUsed()
+                ? (long) Math.max(0, CroesusListener.binPrice(KuudraDrops.WHEEL_OF_FATE)) : 0;
+        return v;
     }
 
     public static void render(GuiGraphicsExtractor ctx, CroesusListener.ChestAnalysis a) {
@@ -115,7 +131,7 @@ public final class ChestValueOverlay {
         boolean kismetAny = a.kismetAlreadyUsed();
         boolean wheelUsed = a.wheelAlreadyUsed();
         long kismetCost  = kismetAny ? (long) CroesusListener.bazaarBuyPrice(KuudraDrops.KISMET_FEATHER) : 0;
-        long wheelCost   = wheelUsed  ? (long) PriceCache.getBin(KuudraDrops.WHEEL_OF_FATE) : 0;
+        long wheelCost   = wheelUsed  ? (long) CroesusListener.binPrice(KuudraDrops.WHEEL_OF_FATE) : 0;
         long totalExp    = keyCost + kismetCost + wheelCost;
         long profit      = chestValue - totalExp;
 

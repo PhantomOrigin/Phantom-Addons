@@ -9,7 +9,7 @@ import com.phantomaddons.gui.KeyCapture;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.OptionalIntInput;
 import com.phantomaddons.gui.RangeSlider;
-import com.phantomaddons.gui.RgbInput;
+import com.phantomaddons.gui.ColorPicker;
 import com.phantomaddons.gui.Toggle;
 
 public final class MiscKuudraTab {
@@ -43,7 +43,7 @@ public final class MiscKuudraTab {
                 .withTooltip("Turns your normal clicks in the shop menu into middle clicks."));
 
         Group profit = m.group("Profit Tracker", PhantomConfig::isProfitTrackerEnabled, PhantomConfig::setProfitTrackerEnabled)
-                .withTooltip("Tracks the coins you earn from Kuudra runs.");
+                .withTooltip("Tracks the coins you earn from Kuudra runs. Click a line in a menu to cross it out and hide it from the tracker.");
         profit.add(new Toggle("Show During Run",
                 PhantomConfig::isProfitShowDuringRun, PhantomConfig::setProfitShowDuringRun)
                 .withTooltip("Shows the tracker while a run is going."));
@@ -61,10 +61,14 @@ public final class MiscKuudraTab {
         profit.add(new Toggle("Block Reroll On Expensive Items",
                 PhantomConfig::isBlockExpensiveRerollEnabled, PhantomConfig::setBlockExpensiveRerollEnabled)
                 .withTooltip("Stops you rerolling a chest that has an expensive item."));
-        profit.add(new Cycle("Bazaar Sell",
-                () -> PhantomConfig.isProfitBazaarInstaSell() ? "Instasell" : "Sell Order",
-                () -> PhantomConfig.setProfitBazaarInstaSell(!PhantomConfig.isProfitBazaarInstaSell()))
-                .withTooltip("Prices items using instant sell or sell order prices."));
+        profit.add(new Cycle("Prices",
+                () -> PhantomConfig.isKuudraNpcPrices() ? "NPC Price" : "Bazaar and AH",
+                PhantomConfig::toggleKuudraNpcPrices)
+                .withTooltip("Values items at bazaar and auction prices, or at what an NPC pays."));
+        profit.add(new Cycle("Bazaar Setting",
+                () -> PhantomConfig.isKuudraSellOffer() ? "Sell Offer" : "Instant Sell",
+                PhantomConfig::toggleKuudraSellOffer)
+                .withTooltip("Which bazaar price items are valued at."));
         profit.add(new Cycle("Bazaar Buy",
                 () -> PhantomConfig.isProfitBazaarInstaBuy() ? "Instabuy" : "Buy Order",
                 () -> PhantomConfig.setProfitBazaarInstaBuy(!PhantomConfig.isProfitBazaarInstaBuy()))
@@ -161,7 +165,7 @@ public final class MiscKuudraTab {
 
         Group veil = m.group("Fire Veil Overlay", PhantomConfig::isFireVeilOverlayEnabled, PhantomConfig::setFireVeilOverlayEnabled)
                 .withTooltip("Shows the ring on the ground where the Fire Veil Wand burns mobs while it is active.");
-        veil.add(new RgbInput("Colour",
+        veil.add(new ColorPicker("Colour",
                 PhantomConfig::getFireVeilOverlayColor, PhantomConfig::setFireVeilOverlayColor));
         m.add(veil);
 

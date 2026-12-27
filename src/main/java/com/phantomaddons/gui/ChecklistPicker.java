@@ -183,19 +183,14 @@ abstract class ChecklistPicker<T> extends Popup {
         }
         ctx.disableScissor();
 
-        if (maxScroll > 0) {
-            int trackH = rows * ITEM_H;
-            int thumbH = Math.max(10, trackH * rows / shown.size());
-            int thumbY = ly + (int) ((long) (trackH - thumbH) * listScroll / maxScroll);
-            ctx.fill(popX + popW - 5, ly, popX + popW - 2, listBottom, overlay(0x1A));
-            ctx.fill(popX + popW - 5, thumbY, popX + popW - 2, thumbY + thumbH, 0x77AABBDD);
-        }
+        scrollBar(ctx, popX + popW - 5, ly, rows * ITEM_H, rows, shown.size(), listScroll);
     }
 
     @Override boolean popupClick(double mx, double my) {
         if (!open) return false;
         boolean inside = mx >= popX && mx <= popX + popW && my >= popY && my <= popY + popH;
         if (!inside) { open = false; return true; }
+        if (pressScrollBar(mx, my, listScroll)) return true;
         if (hasBulk() && my >= bulkY && my < bulkY + SEARCH_H) {
             if (mx >= allX && mx < allX + BULK_W) setAll(true);
             else if (mx >= noneX && mx < noneX + BULK_W) setAll(false);
@@ -208,6 +203,8 @@ abstract class ChecklistPicker<T> extends Popup {
         }
         return true;
     }
+
+    @Override void scrollTo(int row) { listScroll = row; }
 
     @Override boolean popupScroll(double mx, double my, double amount) {
         if (!open) return false;

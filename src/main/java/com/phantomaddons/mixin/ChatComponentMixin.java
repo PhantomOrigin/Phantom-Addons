@@ -12,9 +12,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class ChatComponentMixin {
 
     @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
+            at = @At("HEAD"))
+    private void phantomaddons$cardAnimation(ChatComponent.ChatGraphicsAccess access, int a, int b, ChatComponent.DisplayMode mode, CallbackInfo ci) {
+        ChatCards.animate((ChatComponent) (Object) this);
+    }
+
+    @Inject(method = "extractRenderState(Lnet/minecraft/client/gui/components/ChatComponent$ChatGraphicsAccess;IILnet/minecraft/client/gui/components/ChatComponent$DisplayMode;)V",
             at = @At("RETURN"))
     private void phantomaddons$cards(ChatComponent.ChatGraphicsAccess access, int a, int b, ChatComponent.DisplayMode mode, CallbackInfo ci) {
-        ChatCards.setChat((ChatComponent) (Object) this);
         if (access instanceof ChatCardView view) ChatCards.flush(view);
         else ChatCards.discard();
     }

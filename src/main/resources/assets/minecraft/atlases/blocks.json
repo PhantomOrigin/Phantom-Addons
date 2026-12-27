@@ -1,0 +1,5 @@
+{
+  "sources": [
+    { "type": "phantomaddons:grey_lava" }
+  ]
+}

@@ -6,7 +6,7 @@ import com.phantomaddons.gui.PingWarning;
 import com.phantomaddons.gui.Group;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.RangeSlider;
-import com.phantomaddons.gui.RgbInput;
+import com.phantomaddons.gui.ColorPicker;
 import com.phantomaddons.gui.Toggle;
 
 public final class BossTab {
@@ -41,19 +41,19 @@ public final class BossTab {
         direction.add(new Toggle("Colour Per Direction",
                 PhantomConfig::isDirectionHudPerColour, PhantomConfig::setDirectionHudPerColour)
                 .withTooltip("Uses a different colour for each direction so they are easy to tell apart."));
-        direction.add(new RgbInput("Colour",
+        direction.add(new ColorPicker("Colour",
                 PhantomConfig::getDirectionHudColor, PhantomConfig::setDirectionHudColor)
                 .withVisible(() -> !PhantomConfig.isDirectionHudPerColour()));
-        direction.add(new RgbInput("Right Colour",
+        direction.add(new ColorPicker("Right Colour",
                 PhantomConfig::getDirectionColRight, PhantomConfig::setDirectionColRight)
                 .withVisible(PhantomConfig::isDirectionHudPerColour));
-        direction.add(new RgbInput("Left Colour",
+        direction.add(new ColorPicker("Left Colour",
                 PhantomConfig::getDirectionColLeft, PhantomConfig::setDirectionColLeft)
                 .withVisible(PhantomConfig::isDirectionHudPerColour));
-        direction.add(new RgbInput("Front Colour",
+        direction.add(new ColorPicker("Front Colour",
                 PhantomConfig::getDirectionColFront, PhantomConfig::setDirectionColFront)
                 .withVisible(PhantomConfig::isDirectionHudPerColour));
-        direction.add(new RgbInput("Back Colour",
+        direction.add(new ColorPicker("Back Colour",
                 PhantomConfig::getDirectionColBack, PhantomConfig::setDirectionColBack)
                 .withVisible(PhantomConfig::isDirectionHudPerColour));
         m.add(direction);
@@ -94,7 +94,7 @@ public final class BossTab {
         hitboxOutline.add(new Toggle("Filled",
                 PhantomConfig::isBoneTimingHitboxOutlineFilled, PhantomConfig::setBoneTimingHitboxOutlineFilled)
                 .withTooltip("Fills the box in instead of just drawing the outline."));
-        hitboxOutline.add(new RgbInput("Colour",
+        hitboxOutline.add(new ColorPicker("Colour",
                 PhantomConfig::getBoneTimingHitboxOutlineColor, PhantomConfig::setBoneTimingHitboxOutlineColor));
         hitboxOutline.add(new Toggle("Only Kuudra Direction",
                 PhantomConfig::isBoneTimingHitboxOutlineOnlyCurrentDirection, PhantomConfig::setBoneTimingHitboxOutlineOnlyCurrentDirection)
@@ -114,7 +114,7 @@ public final class BossTab {
         hl.add(new Toggle("Filled Highlight",
                 PhantomConfig::isKuudraHighlightFilled, PhantomConfig::setKuudraHighlightFilled)
                 .withTooltip("Fills the highlight in."));
-        hl.add(new RgbInput("Colour",
+        hl.add(new ColorPicker("Colour",
                 PhantomConfig::getKuudraHighlightColor, PhantomConfig::setKuudraHighlightColor));
         m.add(hl);
 

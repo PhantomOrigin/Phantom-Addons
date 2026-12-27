@@ -8,6 +8,7 @@ stonecutter parameters {
     if (current.parsed >= "26.3") replacements {
         string(true) {
             replace(".mulPose(", ".rotate(")
+            replace("EnderMan", "Enderman")
             replace("com.mojang.blaze3d.pipeline.DepthStencilState", "com.mojang.renderpearl.api.pipeline.DepthStencilState")
             replace("com.mojang.blaze3d.pipeline.ColorTargetState", "com.mojang.renderpearl.api.pipeline.ColorTargetState")
             replace("com.mojang.blaze3d.platform.CompareOp", "com.mojang.renderpearl.api.pipeline.CompareOp")

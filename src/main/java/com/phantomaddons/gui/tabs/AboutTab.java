@@ -116,7 +116,6 @@ public final class AboutTab {
         m.add(new Toggle("Developer Features",
                 PhantomConfig::isDeveloperFeaturesEnabled, PhantomConfig::setDeveloperFeaturesEnabled)
                 .withTooltip("Shows extra tools meant for mod developers."));
-
         if (PhantomConfig.isDeveloperFeaturesEnabled() && DataFeatures.isPresent()) {
             if (DataFeatures.hasHighlight()) {
                 m.add(new Toggle("Highlight Tentacles",

@@ -6,7 +6,7 @@ import com.phantomaddons.gui.Cycle;
 import com.phantomaddons.gui.Group;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.RangeSlider;
-import com.phantomaddons.gui.RgbInput;
+import com.phantomaddons.gui.ColorPicker;
 import com.phantomaddons.gui.Slider;
 import com.phantomaddons.gui.Toggle;
 
@@ -72,15 +72,15 @@ public final class SuppliesTab {
                 .withTooltip("How see-through the beams are."));
 
         Group wpCol = m.section("Waypoint Colours", wp);
-        wpCol.add(new RgbInput("Normal target", PhantomConfig::getWpColNormal,  PhantomConfig::setWpColNormal));
-        wpCol.add(new RgbInput("Correct target", PhantomConfig::getWpColCorrect, PhantomConfig::setWpColCorrect));
-        wpCol.add(new RgbInput("Hovered target", PhantomConfig::getWpColHovered, PhantomConfig::setWpColHovered));
-        wpCol.add(new RgbInput("Ready target", PhantomConfig::getWpColReady,   PhantomConfig::setWpColReady));
+        wpCol.add(new ColorPicker("Normal target", PhantomConfig::getWpColNormal,  PhantomConfig::setWpColNormal));
+        wpCol.add(new ColorPicker("Correct target", PhantomConfig::getWpColCorrect, PhantomConfig::setWpColCorrect));
+        wpCol.add(new ColorPicker("Hovered target", PhantomConfig::getWpColHovered, PhantomConfig::setWpColHovered));
+        wpCol.add(new ColorPicker("Ready target", PhantomConfig::getWpColReady,   PhantomConfig::setWpColReady));
         wp.add(wpCol);
 
         Group bcnCol = m.section("Beacon Colours", wp);
-        bcnCol.add(new RgbInput("Normal target", PhantomConfig::getBeaconColNormal,  PhantomConfig::setBeaconColNormal));
-        bcnCol.add(new RgbInput("Correct target", PhantomConfig::getBeaconColCorrect, PhantomConfig::setBeaconColCorrect));
+        bcnCol.add(new ColorPicker("Normal target", PhantomConfig::getBeaconColNormal,  PhantomConfig::setBeaconColNormal));
+        bcnCol.add(new ColorPicker("Correct target", PhantomConfig::getBeaconColCorrect, PhantomConfig::setBeaconColCorrect));
         wp.add(bcnCol);
         m.sound(wp, PhantomConfig.SOUND_PEARL_NOW);
 
@@ -95,7 +95,7 @@ public final class SuppliesTab {
         wpLines.add(new Toggle("Supplies",
                 PhantomConfig::isWaypointLinesSuppliesEnabled, PhantomConfig::setWaypointLinesSuppliesEnabled)
                 .withTooltip("Draws lines to supplies."));
-        wpLines.add(new RgbInput("Line Colour",
+        wpLines.add(new ColorPicker("Line Colour",
                 PhantomConfig::getWaypointLinesColor, PhantomConfig::setWaypointLinesColor));
         wpLines.add(new RangeSlider("Line Thickness", 1f, 10f, "%.1f",
                 PhantomConfig::getWaypointLinesWidth, PhantomConfig::setWaypointLinesWidth)
@@ -225,7 +225,7 @@ public final class SuppliesTab {
         giantHitbox.add(new Slider("Fill Opacity",
                 PhantomConfig::getGiantHitboxFillOpacity, PhantomConfig::setGiantHitboxFillOpacity, "")
                 .withTooltip("How see-through the fill is."));
-        giantHitbox.add(new RgbInput("Colour",
+        giantHitbox.add(new ColorPicker("Colour",
                 PhantomConfig::getGiantHitboxColor, PhantomConfig::setGiantHitboxColor));
         m.add(giantHitbox);
 

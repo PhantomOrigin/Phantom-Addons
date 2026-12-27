@@ -28,6 +28,7 @@ public final class PvFetcher {
 
     static final long CACHE_TTL_MS = 10 * 60 * 1000L;
     private static final long CACHE_PURGE_MS = 24 * 60 * 60 * 1000L;
+    private static final long CARD_TTL_MS = 60 * 60 * 1000L;
 
     private record Cached(long savedAt, JsonObject body) {
         boolean fresh() { return System.currentTimeMillis() - savedAt < CACHE_TTL_MS; }
@@ -57,6 +58,10 @@ public final class PvFetcher {
 
     private static Path cacheDir() {
         return PhantomPaths.resolve("pv_cache").resolve("profiles");
+    }
+
+    private static Path cardDir() {
+        return PhantomPaths.resolve("pv_cache").resolve("cards");
     }
 
     public static CompletableFuture<PvData> fetch(String name, UUID uuid) {
@@ -146,6 +151,66 @@ public final class PvFetcher {
             }
             renameRecent(data.uuid, current);
         });
+    }
+
+    private static final Map<String, Cached> CARD_PROFILES = new ConcurrentHashMap<>();
+
+    public static CompletableFuture<PvData> fetchCard(String name, UUID uuid, CompletableFuture<JsonObject> kick) {
+        if (Files.exists(testFile())) {
+            if (kick != null) kick.complete(null);
+            return fetch(name, uuid);
+        }
+        CompletableFuture<PvData> card = CompletableFuture.supplyAsync(() -> {
+            loadDiskIndex();
+            String key = uuid != null ? uuid.toString().replace("-", "")
+                    : name != null ? NAMES.get(name.toLowerCase(Locale.ROOT)) : null;
+            if (key != null) {
+                Cached full = cachedProfile(key);
+                if (full != null && full.fresh()) {
+                    PvData mem = LOADED.get(key);
+                    if (mem != null && mem.fetchedAt == full.savedAt()) return mem;
+                    return remember(key, withTime(PvData.parse(full.body()), full.savedAt()));
+                }
+                Cached held = cachedCard(key);
+                // A profile viewed since the card was saved is newer, so the card uses that instead.
+                if (held != null && full != null && full.savedAt() > held.savedAt()) held = full;
+                if (held != null) {
+                    // Older stats than this are fetched again rather than used to kick someone.
+                    if (held.fresh()) offerKick(kick, held.body());
+                    return withTime(PvData.parse(held.body()), held.savedAt());
+                }
+            }
+            String query = uuid != null
+                    ? "uuid=" + uuid.toString().replace("-", "")
+                    : "name=" + URLEncoder.encode(name, StandardCharsets.UTF_8);
+            String nameParam = uuid != null && name != null
+                    ? "&name=" + URLEncoder.encode(name, StandardCharsets.UTF_8) : "";
+            try {
+                String kickParam = kick != null ? "&kick=1" : "";
+                JsonObject body = PhantomApi.authed(base -> get(base + "/pv/card?" + query + nameParam + kickParam));
+                body.remove("cached");
+                if (PvJson.str(body, "", "name").replace("-", "")
+                        .equalsIgnoreCase(PvJson.str(body, "", "uuid").replace("-", ""))) useCurrentName(body);
+                long now = System.currentTimeMillis();
+                PvData data = withTime(PvData.parse(body), now);
+                String id = data.uuid.toString().replace("-", "");
+                CARD_PROFILES.put(id, new Cached(now, body));
+                NAMES.put(data.name.toLowerCase(Locale.ROOT), id);
+                purgeCards();
+                write(cardDir(), id, now, body);
+                offerKick(kick, body);
+                return data;
+            } catch (IOException e) {
+                if (e.getMessage() != null && e.getMessage().startsWith("HTTP 404")) return null;
+                throw new RuntimeException(e.getMessage(), e);
+            }
+        }, PvItems.LOADER);
+        if (kick != null) card.whenComplete((data, err) -> kick.complete(null));
+        return card.thenCompose(data -> data != null ? CompletableFuture.completedFuture(data) : fetch(name, uuid));
+    }
+
+    private static void offerKick(CompletableFuture<JsonObject> kick, JsonObject body) {
+        if (kick != null && body.has("kick") && body.get("kick").isJsonObject()) kick.complete(body.getAsJsonObject("kick"));
     }
 
     public static CompletableFuture<PvData> peek(String name, UUID uuid) {
@@ -323,21 +388,35 @@ public final class PvFetcher {
     private static Cached cachedProfile(String uuid) {
         Cached c = PROFILES.get(uuid);
         if (c != null) return c;
-        Path file = cacheDir().resolve(uuid + ".json");
+        c = read(cacheDir().resolve(uuid + ".json"));
+        if (c != null) PROFILES.put(uuid, c);
+        return c;
+    }
+
+    private static Cached cachedCard(String uuid) {
+        Cached c = CARD_PROFILES.get(uuid);
+        if (c == null) c = read(cardDir().resolve(uuid + ".json"));
+        if (c == null || System.currentTimeMillis() - c.savedAt() >= CARD_TTL_MS) return null;
+        CARD_PROFILES.put(uuid, c);
+        return c;
+    }
+
+    private static Cached read(Path file) {
         try {
             if (!Files.exists(file)) return null;
             JsonObject wrapper = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
-            c = new Cached(wrapper.get("savedAt").getAsLong(), wrapper.getAsJsonObject("data"));
-            PROFILES.put(uuid, c);
-            return c;
+            return new Cached(wrapper.get("savedAt").getAsLong(), wrapper.getAsJsonObject("data"));
         } catch (IOException | RuntimeException e) {
             return null;
         }
     }
 
     private static void save(String uuid, long savedAt, JsonObject body) {
+        write(cacheDir(), uuid, savedAt, body);
+    }
+
+    private static void write(Path dir, String uuid, long savedAt, JsonObject body) {
         try {
-            Path dir = cacheDir();
             Files.createDirectories(dir);
             JsonObject wrapper = new JsonObject();
             wrapper.addProperty("savedAt", savedAt);
@@ -349,16 +428,37 @@ public final class PvFetcher {
     private static synchronized void loadDiskIndex() {
         if (diskLoaded) return;
         diskLoaded = true;
-        Path dir = cacheDir();
+        purge(cacheDir(), CACHE_PURGE_MS);
+        purgeCards();
+        indexNames(cacheDir());
+        indexNames(cardDir());
+    }
+
+    static void purgeCards() {
+        CARD_PROFILES.values().removeIf(c -> System.currentTimeMillis() - c.savedAt() >= CARD_TTL_MS);
+        purge(cardDir(), CARD_TTL_MS);
+    }
+
+    private static void purge(Path dir, long maxAge) {
         if (!Files.isDirectory(dir)) return;
         long now = System.currentTimeMillis();
         try (Stream<Path> files = Files.list(dir)) {
             for (Path f : (Iterable<Path>) files::iterator) {
                 try {
-                    if (now - Files.getLastModifiedTime(f).toMillis() > CACHE_PURGE_MS) { Files.deleteIfExists(f); continue; }
+                    if (now - Files.getLastModifiedTime(f).toMillis() >= maxAge) Files.deleteIfExists(f);
+                } catch (IOException ignored) {}
+            }
+        } catch (IOException ignored) {}
+    }
+
+    private static void indexNames(Path dir) {
+        if (!Files.isDirectory(dir)) return;
+        try (Stream<Path> files = Files.list(dir)) {
+            for (Path f : (Iterable<Path>) files::iterator) {
+                try {
                     JsonObject wrapper = JsonParser.parseString(Files.readString(f)).getAsJsonObject();
                     JsonObject data = wrapper.getAsJsonObject("data");
-                    String id = data.get("uuid").getAsString();
+                    String id = data.get("uuid").getAsString().replace("-", "");
                     NAMES.put(data.get("name").getAsString().toLowerCase(Locale.ROOT), id);
                 } catch (IOException | RuntimeException ignored) {}
             }

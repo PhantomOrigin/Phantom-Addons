@@ -56,8 +56,10 @@ public final class SoundRepeater {
         Identifier id = Identifier.tryParse(soundId);
         if (id == null) return;
         SoundEvent ev = SoundEvent.createVariableRangeEvent(id);
+        float boost = Math.max(1f, volume);
+        volume = Math.min(1f, volume);
         SimpleSoundInstance sound = SimpleSoundInstance.forUI(ev, pitch, volume);
-        com.phantomaddons.features.miscskyblock.AudioVisualTweaks.markOwn(sound);
+        com.phantomaddons.features.miscskyblock.AudioVisualTweaks.markOwn(sound, boost);
         Minecraft.getInstance().getSoundManager().play(sound);
     }
 }

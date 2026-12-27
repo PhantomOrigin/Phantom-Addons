@@ -1,5 +1,52 @@
 [
   {
+    "version": "1.8.1",
+    "title": "Slayer Tabs and Slayer Helpers",
+    "sections": [
+      {
+        "name": "Additions",
+        "items": [
+          "Added Boss Highlight, Boss Spawn Alert, Miniboss Spawn Alert and Kill Time for every slayer",
+          "Kill Time shows both the real time and the time without server lag",
+          "Added Miniboss Highlight, outlining lesser minibosses yellow and stronger ones red",
+          "Added Cocoon Alert",
+          "Added slayer PB tracking for each boss and tier, an optional on-screen PB Alert and /phantom slayerpb",
+          "Added Yang Glyph Notification",
+          "Added Yang Glyph Tracer",
+          "Added Yang Glyph Highlight",
+          "Added /phantom importtrackers, which adds SkyHanni's slayer totals or IQ's Kuudra totals to your All Time trackers",
+          "Added Auto GFS Twilight and Toxic Arrow Poison settings for Enderman (full version only)",
+          "Added Auto GFS Twilight Arrow Poison for Blaze (full version only)",
+          "Added Poison Order Warning, which warns you if Toxic Arrow Poison sits before Twilight in your inventory",
+          "Added Steak Stake Indicator, which shows a warning and turns the boss red when it can be staked",
+          "Added Ichor Line, which draws a line along the ground from the boss to its Blood Ichor chalice",
+          "Added Killer Spring and Blood Ichor Highlight",
+          "Added Killer Spring Tracer",
+          "Added Twinclaws Ice Reminder, Mania Helper, Mania Countdown and Healing Melon Warning for Vampire slayer",
+          "Added a Clotgoyle Helper, which shows the optimal place to stand for the slam attack and when to move away",
+          "Added Demon Spawn Timer to the Blaze tab, with a HUD countdown and one at each demon, optionally with the demon's name",
+          "Added Attunement Colours to the Blaze tab, which colours the boss and demons by the attunement to hit them with",
+          "Added Dagger Attunement Display and Hide Wrong Dagger Messages to the Blaze tab",
+          "Added Fire Pillar Countdown to the Blaze tab",
+          "Added Nukekubi Skull Highlight and Tracer to the Enderman tab",
+          "Split the HUD editor into Kuudra and Other pages",
+          "Slayer profit trackers for each boss and tier",
+          "New colour picker for every colour setting, with hex entry, preset and recently used colours and a Chroma option"
+        ]
+      },
+      {
+        "name": "Other Changes",
+        "items": [
+          "Click a line of a profit tracker in a menu to cross it out, which hides it outside menus",
+          "Fixed left clicking in the Custom Shop Menu opening the preview instead of choosing, on Minecraft 26.3 and newer",
+          "Fixed dropdown lists, such as the sound picker, highlighting the options behind them, and made their scroll bars draggable",
+          "The sound picker now lists resource pack sounds and has the Sound Manager's category tabs",
+          "Fixed issues with the lava colour override"
+        ]
+      }
+    ]
+  },
+  {
     "version": "1.8.0",
     "title": "Slayers, Sound and Particle Managers, Nucleus Route Helper and Minecraft 26.4 Support",
     "sections": [

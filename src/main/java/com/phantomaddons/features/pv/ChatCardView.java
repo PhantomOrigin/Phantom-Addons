@@ -4,8 +4,7 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 
 public interface ChatCardView {
     GuiGraphicsExtractor phantomaddons$graphics();
-    float phantomaddons$localX();
-    float phantomaddons$localY();
+    boolean phantomaddons$focused();
     int phantomaddons$globalX();
     int phantomaddons$globalY();
 }

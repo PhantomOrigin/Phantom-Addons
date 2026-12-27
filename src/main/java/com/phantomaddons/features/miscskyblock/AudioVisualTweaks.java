@@ -8,6 +8,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
 
+import java.util.Map;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -65,12 +66,13 @@ public final class AudioVisualTweaks {
 
     // ── Sounds the mod plays itself ───────────────────────────────────────────
 
-    private static final Set<SoundInstance> OWN = Collections.synchronizedSet(
-            Collections.newSetFromMap(new WeakHashMap<>()));
+    private static final Map<SoundInstance, Float> OWN = Collections.synchronizedMap(new WeakHashMap<>());
 
-    public static void markOwn(SoundInstance sound) { OWN.add(sound); }
+    public static void markOwn(SoundInstance sound, float boost) { OWN.put(sound, boost); }
 
-    public static boolean isOwn(SoundInstance sound) { return OWN.contains(sound); }
+    public static boolean isOwn(SoundInstance sound) { return OWN.containsKey(sound); }
+
+    public static float ownBoost(SoundInstance sound) { return OWN.getOrDefault(sound, 1f); }
 
     // ── Catalogue ─────────────────────────────────────────────────────────────
 

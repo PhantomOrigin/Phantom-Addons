@@ -25,7 +25,35 @@ public final class PriceFetcher {
     private static final AtomicBoolean bazaarFetching = new AtomicBoolean(false);
     private static final AtomicBoolean binsFetching   = new AtomicBoolean(false);
 
+    private static final String ITEMS_URL = "https://api.hypixel.net/v2/resources/skyblock/items";
+    private static final AtomicBoolean npcFetching = new AtomicBoolean(false);
+    private static volatile long npcTriedMs = 0;
+
+    private static void fetchNpcIfMissing() {
+        if (!PriceCache.npcNeedsFetch() || System.currentTimeMillis() - npcTriedMs < 60_000) return;
+        if (!npcFetching.compareAndSet(false, true)) return;
+        npcTriedMs = System.currentTimeMillis();
+        CompletableFuture.runAsync(() -> {
+            try {
+                JsonObject root = JsonParser.parseString(get(ITEMS_URL)).getAsJsonObject();
+                int count = 0;
+                for (JsonElement element : root.getAsJsonArray("items")) {
+                    JsonObject item = element.getAsJsonObject();
+                    if (!item.has("id") || !item.has("npc_sell_price")) continue;
+                    PriceCache.putNpc(item.get("id").getAsString(), item.get("npc_sell_price").getAsDouble());
+                    count++;
+                }
+                PhantomAddons.LOGGER.info("[PriceFetcher] NPC prices loaded: {} items", count);
+            } catch (Exception e) {
+                PhantomAddons.LOGGER.warn("[PriceFetcher] NPC price fetch failed: {}", e.getMessage());
+            } finally {
+                npcFetching.set(false);
+            }
+        });
+    }
+
     public static void fetchBazaarIfStale() {
+        fetchNpcIfMissing();
         if (!PriceCache.bazaarNeedsFetch()) return;
         if (!bazaarFetching.compareAndSet(false, true)) return;
         CompletableFuture.runAsync(() -> {

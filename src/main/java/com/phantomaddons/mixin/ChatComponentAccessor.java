@@ -11,7 +11,8 @@ import java.util.List;
 @Mixin(ChatComponent.class)
 public interface ChatComponentAccessor {
     @Accessor("allMessages") List<GuiMessage> phantomaddons$allMessages();
-    @Accessor("chatScrollbarPos") int phantomaddons$scroll();
-    @Accessor("chatScrollbarPos") void phantomaddons$setScroll(int pos);
-    @Invoker("refreshTrimmedMessages") void phantomaddons$refresh();
+    @Accessor("trimmedMessages") List<GuiMessage.Line> phantomaddons$trimmedMessages();
+    @Invoker("getWidth") int phantomaddons$width();
+    @Invoker("getHeight") int phantomaddons$height();
+    @Invoker("getScale") double phantomaddons$scale();
 }

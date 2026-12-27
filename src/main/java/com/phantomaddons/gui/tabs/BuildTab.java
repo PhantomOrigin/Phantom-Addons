@@ -6,7 +6,7 @@ import com.phantomaddons.gui.Group;
 import com.phantomaddons.gui.IntInput;
 import com.phantomaddons.gui.MenuBuilder;
 import com.phantomaddons.gui.RangeSlider;
-import com.phantomaddons.gui.RgbInput;
+import com.phantomaddons.gui.ColorPicker;
 import com.phantomaddons.gui.Slider;
 import com.phantomaddons.gui.Toggle;
 
@@ -65,12 +65,12 @@ public final class BuildTab {
 
         Group elleHighlight = m.group("Elle Highlight", PhantomConfig::isElleHighlightEnabled, PhantomConfig::setElleHighlightEnabled)
                 .withTooltip("Highlights Elle so she is easier to see.");
-        elleHighlight.add(new RgbInput("Outline Colour",
+        elleHighlight.add(new ColorPicker("Outline Colour",
                 PhantomConfig::getElleOutlineColor, PhantomConfig::setElleOutlineColor));
         elleHighlight.add(new Toggle("Show Beacon",
                 PhantomConfig::isElleHighlightBeaconEnabled, PhantomConfig::setElleHighlightBeaconEnabled)
                 .withTooltip("Adds a beam above Elle."));
-        elleHighlight.add(new RgbInput("Beacon Colour",
+        elleHighlight.add(new ColorPicker("Beacon Colour",
                 PhantomConfig::getElleBeaconColor, PhantomConfig::setElleBeaconColor));
         m.add(elleHighlight);
     }

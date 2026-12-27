@@ -1,7 +1,7 @@
 package com.phantomaddons.gui.tabs;
 
 import com.phantomaddons.PhantomConfig;
-import com.phantomaddons.gui.ColorSlider;
+import com.phantomaddons.gui.ColorPicker;
 import com.phantomaddons.gui.Group;
 import com.phantomaddons.gui.LavaPreview;
 import com.phantomaddons.gui.MenuBuilder;
@@ -24,9 +24,11 @@ public final class LavaCustomisationTab {
         lava.add(new Toggle("Colour Override",
                 PhantomConfig::isLavaColorOverride, PhantomConfig::setLavaColorOverride)
                 .withTooltip("Lets you choose the colour of lava."));
-        lava.add(new ColorSlider("Red", 16, 0xFF4444, PhantomConfig::getLavaColor, PhantomConfig::setLavaColor));
-        lava.add(new ColorSlider("Green",  8, 0x44FF88, PhantomConfig::getLavaColor, PhantomConfig::setLavaColor));
-        lava.add(new ColorSlider("Blue",  0, 0x4488FF, PhantomConfig::getLavaColor, PhantomConfig::setLavaColor));
+        // chunks are rebuilt once a pick is settled, not all the way through a drag
+        lava.add(new ColorPicker("Colour", PhantomConfig::getLavaColor, PhantomConfig::previewLavaColor)
+                .withOpacity(PhantomConfig::getLavaOpacity, PhantomConfig::previewLavaOpacity)
+                .onCommit(PhantomConfig::rebuildChunks)
+                .withTooltip("The colour of lava while Colour Override is on."));
         lava.add(new LavaPreview());
         m.add(lava);
     }

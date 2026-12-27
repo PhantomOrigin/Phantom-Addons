@@ -8,7 +8,7 @@ import java.util.regex.Pattern;
 public final class PartyLines {
 
     public enum Kind {
-        NONE, YOU_JOINED, YOU_LEFT, JOINED, FINDER_JOINED, LEFT, TRANSFER, TRANSFER_LEFT, INVITE, YOU_INVITED,
+        NONE, YOU_JOINED, YOU_LEFT, JOINED, FINDER_JOINED, DUNGEON_FINDER_JOINED, LEFT, TRANSFER, TRANSFER_LEFT, INVITE, YOU_INVITED,
         SELF_LEADER, LEADER_NAMED, NOT_LEADER, MEMBERS, LIST, DISBAND, CHAT
     }
 
@@ -27,6 +27,8 @@ public final class PartyLines {
     private static final Pattern JOINED = Pattern.compile("^" + RANK + NAME + " joined the party\\.");
     private static final Pattern FINDER_JOINED = Pattern.compile(
             "^Party Finder > " + RANK + NAME + " joined the group! \\(Combat Level \\d+\\)$");
+    private static final Pattern DUNGEON_FINDER_JOINED = Pattern.compile(
+            "^Party Finder > " + RANK + NAME + " joined the dungeon group! \\([A-Za-z]+ Level \\d+\\)$");
     private static final Pattern LEFT = Pattern.compile(
             "^" + RANK + NAME + " (?:has left|left|was removed from|has been removed from) the party\\.");
     private static final Pattern KICKED_OFFLINE = Pattern.compile(
@@ -97,6 +99,8 @@ public final class PartyLines {
         if (m.lookingAt()) return Event.of(Kind.JOINED, m.group(1));
         m = FINDER_JOINED.matcher(s);
         if (m.matches()) return Event.of(Kind.FINDER_JOINED, m.group(1));
+        m = DUNGEON_FINDER_JOINED.matcher(s);
+        if (m.matches()) return Event.of(Kind.DUNGEON_FINDER_JOINED, m.group(1));
         m = LEFT.matcher(s);
         if (m.lookingAt()) return Event.of(Kind.LEFT, m.group(1));
         m = KICKED_OFFLINE.matcher(s);

@@ -19,6 +19,12 @@ public abstract class ChiefTintMixin {
                     target = "Lnet/minecraft/client/renderer/entity/LivingEntityRenderer;getModelTint(Lnet/minecraft/client/renderer/entity/state/LivingEntityRenderState;)I"))
     private int phantomaddons$tintChief(LivingEntityRenderer<?, ?, ?> self, LivingEntityRenderState state, Operation<Integer> original) {
         int base = original.call(self, state);
+        if (state instanceof com.phantomaddons.utils.SlayerTintState tint && tint.phantomaddons$isRedTint()) {
+            return net.minecraft.util.ARGB.multiply(base, 0xFFFF4040);
+        }
+        if (state instanceof com.phantomaddons.utils.SlayerTintState tint && tint.phantomaddons$attunementTint() != 0) {
+            return net.minecraft.util.ARGB.multiply(base, tint.phantomaddons$attunementTint());
+        }
         if (!PhantomConfig.isSlayerChiefSolverEnabled() || !PhantomConfig.isSlayerChiefFilled()) return base;
         if ((state.outlineColor >>> 24) != ChiefSolver.GLOW_ALPHA) return base;
 

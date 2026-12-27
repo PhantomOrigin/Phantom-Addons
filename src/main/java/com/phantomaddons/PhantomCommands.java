@@ -1,11 +1,14 @@
 package com.phantomaddons;
 
+import com.phantomaddons.features.TrackerImport;
 import com.phantomaddons.features.misckuudra.ShitterList;
 import com.phantomaddons.features.misckuudra.chesttracking.ChestTracker;
 import com.phantomaddons.features.misckuudra.profile.KuudraProfileScreen;
 import com.phantomaddons.features.misckuudra.profittracker.ProfitHud;
 import com.phantomaddons.features.misckuudra.profittracker.ProfitStore;
 import com.phantomaddons.features.pv.PvNameBook;
+import com.phantomaddons.features.slayers.SlayerPbs;
+import com.phantomaddons.features.slayers.SlayerTrackerListScreen;
 import com.phantomaddons.phase.KuudraPhaseTracker;
 import com.mojang.brigadier.CommandDispatcher;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
@@ -72,6 +75,10 @@ public final class PhantomCommands {
             "§e/phantom chests §7— show current chest count",
             "§e/phantom resetchesttracker §7— reset the chest counter to 0 until it syncs from DungeonHub again",
             "§e/phantom tracker reset §7— reset the all-time profit tracker",
+            "§e/phantom edittrackers §7— pick any slayer tracker and edit its drops and coins",
+            "§e/phantom slayerpb §7[reset] — show or clear your slayer PBs",
+            "§e/phantom profile §7— choose which SkyBlock profile gets your stats from before profiles, or undo it",
+            "§e/phantom importtrackers §7— add all-time slayer totals from SkyHanni or Kuudra totals from IQ",
             "§e/phantom shitter add|remove|list §7<name> — manage the shitter list",
             "§e/phantom setpb §7[tier] [data] — open the PB editor / set a PB manually",
             "§e/phantom phase §7<0-10>|reset — §c[dev]§7 dev tool to view features for a specific phase",
@@ -181,6 +188,56 @@ public final class PhantomCommands {
                                                     PREFIX + "§aChest tracker reset to 0. It will update again from the DungeonHub tab list."));
                                             return 1;
                                         })
+                                )
+                                .then(ClientCommands.literal("edittrackers")
+                                        .executes(ctx -> { SlayerTrackerListScreen.open(); return 1; })
+                                )
+                                .then(ClientCommands.literal("slayerpb")
+                                        .executes(ctx -> {
+                                            var lines = SlayerPbs.lines();
+                                            ctx.getSource().sendFeedback(Component.literal(PREFIX
+                                                    + (lines.isEmpty() ? "§7No slayer PBs yet" : "§eSlayer PBs")));
+                                            for (String line : lines) ctx.getSource().sendFeedback(Component.literal(line));
+                                            return 1;
+                                        })
+                                        .then(ClientCommands.literal("reset")
+                                                .executes(ctx -> {
+                                                    SlayerPbs.reset();
+                                                    ctx.getSource().sendFeedback(Component.literal(PREFIX + "§aSlayer PBs reset."));
+                                                    return 1;
+                                                })
+                                        )
+                                )
+                                .then(ClientCommands.literal("profile")
+                                        .executes(ctx -> { com.phantomaddons.utils.ProfilePrompt.ask(); return 1; })
+                                        .then(ClientCommands.literal("yes")
+                                                .executes(ctx -> { com.phantomaddons.utils.ProfilePrompt.yes(); return 1; }))
+                                        .then(ClientCommands.literal("no")
+                                                .executes(ctx -> { com.phantomaddons.utils.ProfilePrompt.no(); return 1; }))
+                                        .then(ClientCommands.literal("undo")
+                                                .executes(ctx -> { com.phantomaddons.utils.ProfilePrompt.undo(); return 1; }))
+                                )
+                                .then(ClientCommands.literal("importtrackers")
+                                        .executes(ctx -> { TrackerImport.offer(); return 1; })
+                                        .then(ClientCommands.literal("decline")
+                                                .then(ClientCommands.literal("skyhanni")
+                                                        .executes(ctx -> { TrackerImport.declineSkyHanni(); return 1; })
+                                                )
+                                                .then(ClientCommands.literal("iq")
+                                                        .executes(ctx -> { TrackerImport.declineIq(); return 1; })
+                                                )
+                                        )
+                                        .then(ClientCommands.literal("iq")
+                                                .executes(ctx -> { TrackerImport.iq(); return 1; })
+                                        )
+                                        .then(ClientCommands.literal("skyhanni")
+                                                .then(ClientCommands.argument("profile", StringArgumentType.word())
+                                                        .executes(ctx -> {
+                                                            TrackerImport.skyHanni(StringArgumentType.getString(ctx, "profile"));
+                                                            return 1;
+                                                        })
+                                                )
+                                        )
                                 )
                                 .then(ClientCommands.literal("tracker")
                                         .then(ClientCommands.literal("reset")

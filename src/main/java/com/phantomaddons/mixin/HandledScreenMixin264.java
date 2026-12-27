@@ -76,10 +76,13 @@ public class HandledScreenMixin264 {
                 && (code == PhantomConfig.getShopMainKey() || code == PhantomConfig.getShopCannonKey())) return;
 
         ShopMenu.Entry hit = layout.at(event.x(), event.y());
-        if (hit != null && hit.clickable()) {
-            ContainerInput type = button == 2 ? ContainerInput.CLONE
+        int press = button == InputConstants.MOUSE_BUTTON_LEFT ? 0
+                : button == InputConstants.MOUSE_BUTTON_RIGHT ? 1
+                : button == InputConstants.MOUSE_BUTTON_MIDDLE ? 2 : -1;
+        if (hit != null && hit.clickable() && press >= 0) {
+            ContainerInput type = press == 2 ? ContainerInput.CLONE
                     : com.phantomaddons.utils.InputCompat.isShiftDown() ? ContainerInput.QUICK_MOVE : ContainerInput.PICKUP;
-            slotClicked(null, hit.slotIndex(), button, type);
+            slotClicked(null, hit.slotIndex(), press, type);
         }
         cir.setReturnValue(true);
     }
@@ -280,7 +283,7 @@ public class HandledScreenMixin264 {
             if (!ChestValueOverlay.isChestOpen()) {
                 ChestValueOverlay.onChestOpen(self);
             }
-            int signature = kuudrahelper$chestSignature(self);
+            int signature = 31 * kuudrahelper$chestSignature(self) + PhantomConfig.getKuudraPriceMode().ordinal();
             if (signature != kuudrahelper$lastChestSignature || kuudrahelper$cachedAnalysis == null) {
                 if (ChestValueOverlay.areSlotsReady(self)) {
                     kuudrahelper$lastChestSignature = signature;

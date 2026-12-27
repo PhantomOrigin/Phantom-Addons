@@ -141,6 +141,51 @@
 </details>
 
 <details>
+<summary><strong>Slayers</strong></summary>
+
+**All slayers**
+
+- Slayer Profit Trackers for each boss and tier, with session and all time totals, bosses per hour and average kill time
+- Kill Time, with and without server lag, and personal bests with an optional PB Alert
+- Boss Highlight
+- Boss Spawn Alert
+- Miniboss Spawn Alert
+- Miniboss Highlight
+- Cocoon Alert
+
+**Sven Packmaster (Wolf)**
+
+- T5 Chief Solver
+
+**Voidgloom Seraph (Enderman)**
+
+- Laser Prediction
+- Yang Glyph Notification, Highlight and Tracer
+- Nukekubi Skull Highlight and Tracer
+- Auto GFS Twilight and Toxic Arrow Poison (full version only)
+- Poison Order Warning
+
+**Inferno Demonlord (Blaze)**
+
+- Attunement Colours
+- Dagger Attunement Display
+- Hide Wrong Dagger Messages
+- Fire Pillar Countdown
+- Demon Spawn Timer
+- Auto GFS Twilight Arrow Poison (full version only)
+
+**Riftstalker Bloodfiend (Vampire)**
+
+- Steak Stake Indicator
+- Twinclaws Ice Reminder
+- Mania Helper and Countdown
+- Healing Melon Warning
+- Ichor Line and Blood Ichor Highlight
+- Killer Spring Highlight and Tracer
+- Clotgoyle Helper
+</details>
+
+<details>
 <summary><strong>Other</strong></summary>
 
 - M7 Dragons Auto GFS Poisons
@@ -164,8 +209,6 @@
 - Lava Bobber Fix
 - Fix Capitalised Commands
 - Nucleus Route Helper
-- Enderman Laser Prediction
-- T5 Wolf Chief Solver
 - Sound Manager (toggles and volume)
 - Particle Manager (toggles, size, opacity, distance from player hiding)
 </details>
@@ -179,12 +222,14 @@
 
 - `/pa` : open the settings menu
 - `/pv [player]` : open the profile viewer for yourself or another player
-- `/pvcard kuudra|dungeons [player]` : post a Kuudra or Dungeons card in chat
 - `/phantom help` : list the mod's commands
 - `/phantom chests` : show the chest tracker
 - `/phantom pb` : show your personal bests
 - `/phantom shitter add|remove|list` : manage the Shitter List
-- `/phantom tracker reset` : reset the profit tracker
+- `/phantom tracker reset` : reset the Kuudra profit tracker
+- `/phantom edittrackers` : edit your slayer profit trackers
+- `/phantom slayerpb` : show your slayer personal bests
+- `/phantom importtrackers` : add SkyHanni's slayer totals or IQ's Kuudra totals to your all time trackers
 </details>
 
 <details>

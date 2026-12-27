@@ -28,6 +28,7 @@ public class PhantomConfig {
     public enum SecondSupplyPreference { DOUBLE_PEARL, ETHERWARP }
     public enum KuudraTalisman { NONE, KIDNEY, LUNG, HEART }
     public enum PingMode { SET, PREDICT, CURRENT }
+    public enum PriceMode { INSTA_SELL, SELL_OFFER, NPC }
     public enum UiTheme        { DARK, LIGHT }
 
     public enum KuudraPetRarity {
@@ -106,7 +107,19 @@ public class PhantomConfig {
     public static boolean         isHighlightUnopenedChestsEnabled()   { return cfg.highlightUnopenedChestsEnabled; }
     public static boolean         isProfitRerollCalc()        { return cfg.profitRerollCalc; }
     public static boolean         isBlockExpensiveRerollEnabled() { return cfg.blockExpensiveReroll; }
-    public static boolean         isProfitBazaarInstaSell()   { return cfg.profitBazaarInstaSell; }
+    public static boolean         isKuudraNpcPrices()         { return cfg.kuudraNpcPrices; }
+    public static boolean         isKuudraSellOffer()         { return Boolean.TRUE.equals(cfg.kuudraSellOffer); }
+    public static boolean         isSlayerNpcPrices()         { return cfg.slayerNpcPrices; }
+    public static boolean         isSlayerSellOffer()         { return Boolean.TRUE.equals(cfg.slayerSellOffer); }
+    public static PriceMode       getKuudraPriceMode()        { return priceMode(isKuudraNpcPrices(), isKuudraSellOffer()); }
+    public static PriceMode       getSlayerPriceMode()        { return priceMode(isSlayerNpcPrices(), isSlayerSellOffer()); }
+    private static PriceMode priceMode(boolean npc, boolean sellOffer) {
+        return npc ? PriceMode.NPC : sellOffer ? PriceMode.SELL_OFFER : PriceMode.INSTA_SELL;
+    }
+    public static void toggleKuudraNpcPrices() { cfg.kuudraNpcPrices = !cfg.kuudraNpcPrices; save(); }
+    public static void toggleKuudraSellOffer() { cfg.kuudraSellOffer = !isKuudraSellOffer(); save(); }
+    public static void toggleSlayerNpcPrices() { cfg.slayerNpcPrices = !cfg.slayerNpcPrices; save(); }
+    public static void toggleSlayerSellOffer() { cfg.slayerSellOffer = !isSlayerSellOffer(); save(); }
     public static boolean         isProfitBazaarInstaBuy()    { return cfg.profitBazaarInstaBuy; }
     public static float           getProfitHudX()             { return cfg.profitHudX; }
     public static float           getProfitHudY()             { return cfg.profitHudY; }
@@ -133,7 +146,6 @@ public class PhantomConfig {
     public static void setHighlightUnopenedChestsEnabled(boolean v)      { cfg.highlightUnopenedChestsEnabled = v; save(); }
     public static void setProfitRerollCalc(boolean v)           { cfg.profitRerollCalc      = v; save(); }
     public static void setBlockExpensiveRerollEnabled(boolean v) { cfg.blockExpensiveReroll = v; save(); }
-    public static void setProfitBazaarInstaSell(boolean v)      { cfg.profitBazaarInstaSell = v; save(); }
     public static void setProfitBazaarInstaBuy(boolean v)       { cfg.profitBazaarInstaBuy  = v; save(); }
     public static void setProfitHudX(float v)                   { cfg.profitHudX    = v; save(); }
     public static void setProfitHudY(float v)                   { cfg.profitHudY    = v; save(); }
@@ -197,7 +209,7 @@ public class PhantomConfig {
     public static float   getBoneTimingAssistOffset()  { return cfg.boneTimingAssistOffset; }
     public static boolean isBoneTimingHitboxOutlineEnabled() { return cfg.boneTimingHitboxOutlineEnabled; }
     public static boolean isBoneTimingHitboxOutlineFilled()  { return cfg.boneTimingHitboxOutlineFilled; }
-    public static int     getBoneTimingHitboxOutlineColor()  { return cfg.boneTimingHitboxOutlineColor; }
+    public static int     getBoneTimingHitboxOutlineColor()  { return live("boneTimingHitboxOutlineColor", cfg.boneTimingHitboxOutlineColor); }
     public static boolean isBoneTimingHitboxOutlineOnlyCurrentDirection() { return cfg.boneTimingHitboxOutlineOnlyCurrentDirection; }
     public static boolean isBoneTimingHitboxHighlightInRangeEnabled() { return cfg.boneTimingHitboxHighlightInRange; }
     public static boolean isShopKeybindsEnabled()     { return cfg.shopKeybindsEnabled; }
@@ -248,6 +260,10 @@ public class PhantomConfig {
     public enum PvTheme { MATCH, DARK, LIGHT }
     public static boolean  isPvEnabled()      { return RemoteFeatureGate.isEnabled() && cfg.pvEnabled; }
     public static float    getPvGuiScale()    { return cfg.pvGuiScale; }
+    public enum PvCardJoin { OFF, OPEN, CLOSED }
+    public static PvCardJoin getPvCardOnJoin()          { return safeEnum(PvCardJoin.class, cfg.pvCardOnJoin, PvCardJoin.OFF); }
+    public static void setPvCardOnJoin(PvCardJoin v)    { cfg.pvCardOnJoin = v.name(); save(); }
+
     public enum PvContent { SMALL, MEDIUM, LARGE }
     public static PvContent getPvContent()    { return safeEnum(PvContent.class, cfg.pvContent, PvContent.MEDIUM); }
     public static float    getPvElementScale(){ return cfg.pvElementScale; }
@@ -309,11 +325,11 @@ public class PhantomConfig {
     // Slayers
     public static boolean isSlayerLaserPredictionEnabled()      { return cfg.slayerLaserPredictionEnabled; }
     public static void    setSlayerLaserPredictionEnabled(boolean v) { cfg.slayerLaserPredictionEnabled = v; save(); }
-    public static int     getSlayerLaserColor()                 { return cfg.slayerLaserColor; }
+    public static int     getSlayerLaserColor()                 { return live("slayerLaserColor", cfg.slayerLaserColor); }
     public static void    setSlayerLaserColor(int v)            { cfg.slayerLaserColor = v & 0xFFFFFF; save(); }
     public static boolean isSlayerChiefSolverEnabled()          { return cfg.slayerChiefSolverEnabled; }
     public static void    setSlayerChiefSolverEnabled(boolean v) { cfg.slayerChiefSolverEnabled = v; save(); }
-    public static int     getSlayerChiefColor()                 { return cfg.slayerChiefColor; }
+    public static int     getSlayerChiefColor()                 { return live("slayerChiefColor", cfg.slayerChiefColor); }
     public static void    setSlayerChiefColor(int v)            { cfg.slayerChiefColor = v & 0xFFFFFF; save(); }
     public static boolean isSlayerChiefFilled()                 { return cfg.slayerChiefFilled; }
     public static void    setSlayerChiefFilled(boolean v)       { cfg.slayerChiefFilled = v; save(); }
@@ -321,11 +337,200 @@ public class PhantomConfig {
     public static void    setSlayerChiefFillOpacity(float v)    { cfg.slayerChiefFillOpacity = clamp01(v); save(); }
     public static boolean isSlayerWolfBossEnabled()             { return cfg.slayerWolfBossEnabled; }
     public static void    setSlayerWolfBossEnabled(boolean v)   { cfg.slayerWolfBossEnabled = v; save(); }
-    public static int     getSlayerWolfBossColor()              { return cfg.slayerWolfBossColor; }
+    public static int     getSlayerWolfBossColor()              { return live("slayerWolfBossColor", cfg.slayerWolfBossColor); }
     public static void    setSlayerWolfBossColor(int v)         { cfg.slayerWolfBossColor = v & 0xFFFFFF; save(); }
     public static boolean isSlayerEndermanBossEnabled()         { return cfg.slayerEndermanBossEnabled; }
     public static void    setSlayerEndermanBossEnabled(boolean v) { cfg.slayerEndermanBossEnabled = v; save(); }
-    public static int     getSlayerEndermanBossColor()          { return cfg.slayerEndermanBossColor; }
+    public static int     getSlayerEndermanBossColor()          { return live("slayerEndermanBossColor", cfg.slayerEndermanBossColor); }
+
+    public static SlayerOptions slayer(com.phantomaddons.features.slayers.SlayerType type) {
+        if (cfg.slayers == null) cfg.slayers = new java.util.HashMap<>();
+        return cfg.slayers.computeIfAbsent(type.key(), k -> {
+            SlayerOptions o = new SlayerOptions();
+            o.highlightColor = type.defaultColor;
+            return o;
+        });
+    }
+
+    public static boolean isSlayerHighlight() { return cfg.slayerHighlight; }
+    public static void setSlayerHighlight(boolean v) { cfg.slayerHighlight = v; save(); }
+    public static boolean isSlayerSpawnAlert() { return cfg.slayerSpawnAlert; }
+    public static void setSlayerSpawnAlert(boolean v) { cfg.slayerSpawnAlert = v; save(); }
+    public static boolean isSlayerMinibossAlert() { return cfg.slayerMinibossAlert; }
+    public static void setSlayerMinibossAlert(boolean v) { cfg.slayerMinibossAlert = v; save(); }
+    public static boolean isSlayerMinibossHighlight() { return cfg.slayerMinibossHighlight; }
+    public static void setSlayerMinibossHighlight(boolean v) { cfg.slayerMinibossHighlight = v; save(); }
+    public static boolean isSlayerCocoonAlert() { return cfg.slayerCocoonAlert; }
+    public static void setSlayerCocoonAlert(boolean v) { cfg.slayerCocoonAlert = v; save(); }
+    public static boolean isSlayerKillTime() { return cfg.slayerKillTime; }
+    public static void setSlayerKillTime(boolean v) { cfg.slayerKillTime = v; save(); }
+    public static boolean isSlayerPbAlert() { return cfg.slayerPbAlert; }
+    public static void setSlayerPbAlert(boolean v) { cfg.slayerPbAlert = v; save(); }
+    public static boolean isSlayerProfitTracker() { return cfg.slayerProfitTracker; }
+    public static void setSlayerProfitTracker(boolean v) { cfg.slayerProfitTracker = v; save(); }
+    public static boolean isSlayerProfitAllTime(com.phantomaddons.features.slayers.SlayerType type) {
+        return cfg.slayerAllTimeViews != null && cfg.slayerAllTimeViews.contains(type.key());
+    }
+
+    public static void setSlayerProfitAllTime(com.phantomaddons.features.slayers.SlayerType type, boolean v) {
+        if (cfg.slayerAllTimeViews == null) cfg.slayerAllTimeViews = new java.util.HashSet<>();
+        if (v ? cfg.slayerAllTimeViews.add(type.key()) : cfg.slayerAllTimeViews.remove(type.key())) save();
+    }
+
+    public static boolean isProfitShowingAllTime()          { return cfg.profitShowingAllTime; }
+    public static void    setProfitShowingAllTime(boolean v) { cfg.profitShowingAllTime = v; save(); }
+
+    /** Whether a profit tracker line was clicked off. {@code id} names the tracker and the line. */
+    public static boolean isTrackerLineCrossed(String id) {
+        return cfg.crossedTrackerLines != null && cfg.crossedTrackerLines.contains(id);
+    }
+
+    public static void toggleTrackerLine(String id) {
+        if (cfg.crossedTrackerLines == null) cfg.crossedTrackerLines = new java.util.HashSet<>();
+        if (!cfg.crossedTrackerLines.remove(id)) cfg.crossedTrackerLines.add(id);
+        save();
+    }
+
+    public static int getSlayerProfitRows() { return cfg.slayerProfitRows; }
+    public static void setSlayerProfitRows(int v) { cfg.slayerProfitRows = Math.max(1, Math.min(40, v)); save(); }
+    public static float getSlayerProfitHudX() { return cfg.slayerProfitX; }
+    public static float getSlayerProfitHudY() { return cfg.slayerProfitY; }
+    public static float getSlayerProfitHudScale() { return cfg.slayerProfitScale; }
+    public static void setSlayerProfitHud(float x, float y, float scale) {
+        cfg.slayerProfitX = x;
+        cfg.slayerProfitY = y;
+        cfg.slayerProfitScale = scale;
+        save();
+    }
+
+    public static int getSlayerBossColor(com.phantomaddons.features.slayers.SlayerType type) {
+        return switch (type) {
+            case WOLF -> getSlayerWolfBossColor();
+            case ENDERMAN -> getSlayerEndermanBossColor();
+            default -> live("slayerBossColor" + type.name(), slayer(type).highlightColor);
+        };
+    }
+
+    public static void setSlayerBossColor(com.phantomaddons.features.slayers.SlayerType type, int v) {
+        int rgb = v & 0xFFFFFF;
+        switch (type) {
+            case WOLF -> cfg.slayerWolfBossColor = rgb;
+            case ENDERMAN -> cfg.slayerEndermanBossColor = rgb;
+            default -> slayer(type).highlightColor = rgb;
+        }
+        save();
+    }
+
+    public static boolean isSlayerGlyphNotifyEnabled()          { return cfg.slayerGlyphNotifyEnabled; }
+    public static void    setSlayerGlyphNotifyEnabled(boolean v) { cfg.slayerGlyphNotifyEnabled = v; save(); }
+    public static boolean isSlayerGlyphHighlightEnabled()          { return cfg.slayerGlyphHighlightEnabled; }
+    public static void    setSlayerGlyphHighlightEnabled(boolean v) { cfg.slayerGlyphHighlightEnabled = v; save(); }
+    public static boolean isSkyHanniImportAnswered()          { return cfg.skyHanniImportAnswered; }
+    public static void    setSkyHanniImportAnswered(boolean v) { cfg.skyHanniImportAnswered = v; save(); }
+    public static boolean isIqImportAnswered()                { return cfg.iqImportAnswered; }
+    public static void    setIqImportAnswered(boolean v)      { cfg.iqImportAnswered = v; save(); }
+    public static int     getSlayerGlyphHighlightColor()           { return live("slayerGlyphHighlightColor", cfg.slayerGlyphHighlightColor); }
+    public static void    setSlayerGlyphHighlightColor(int v)      { cfg.slayerGlyphHighlightColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerGlyphTracerEnabled()          { return cfg.slayerGlyphTracerEnabled; }
+    public static void    setSlayerGlyphTracerEnabled(boolean v) { cfg.slayerGlyphTracerEnabled = v; save(); }
+    public static int     getSlayerGlyphTracerColor()           { return live("slayerGlyphTracerColor", cfg.slayerGlyphTracerColor); }
+    public static void    setSlayerGlyphTracerColor(int v)      { cfg.slayerGlyphTracerColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerArrowGfsEnabled()             { return cfg.slayerArrowGfsEnabled; }
+    public static void    setSlayerArrowGfsEnabled(boolean v)   { cfg.slayerArrowGfsEnabled = v; save(); }
+    public static boolean isSlayerToxicGfsEnabled()             { return cfg.slayerToxicGfsEnabled; }
+    public static void    setSlayerToxicGfsEnabled(boolean v)   { cfg.slayerToxicGfsEnabled = v; save(); }
+    public static boolean isSlayerBlazeTwilightGfsEnabled()     { return cfg.slayerBlazeTwilightGfs; }
+    public static void    setSlayerBlazeTwilightGfsEnabled(boolean v) { cfg.slayerBlazeTwilightGfs = v; save(); }
+    public static int     getSlayerTwilightPerBoss()            { return cfg.slayerTwilightPerBoss; }
+    public static void    setSlayerTwilightPerBoss(int v)       { cfg.slayerTwilightPerBoss = Math.max(1, Math.min(64, v)); save(); }
+    public static boolean isSlayerPoisonWarningEnabled()        { return cfg.slayerPoisonWarningEnabled; }
+    public static void    setSlayerPoisonWarningEnabled(boolean v) { cfg.slayerPoisonWarningEnabled = v; save(); }
+    public static boolean isSlayerStakeHudEnabled()             { return cfg.slayerStakeHudEnabled; }
+    public static void    setSlayerStakeHudEnabled(boolean v)   { cfg.slayerStakeHudEnabled = v; save(); }
+    public static boolean isSlayerStakeTintEnabled()            { return cfg.slayerStakeTintEnabled; }
+    public static void    setSlayerStakeTintEnabled(boolean v)  { cfg.slayerStakeTintEnabled = v; save(); }
+    public static boolean isSlayerIchorLineEnabled()            { return cfg.slayerIchorLineEnabled; }
+    public static void    setSlayerIchorLineEnabled(boolean v)  { cfg.slayerIchorLineEnabled = v; save(); }
+    public static int     getSlayerIchorLineColor()             { return live("slayerIchorLineColor", cfg.slayerIchorLineColor); }
+    public static void    setSlayerIchorLineColor(int v)        { cfg.slayerIchorLineColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerSpringHighlightEnabled()      { return cfg.slayerSpringHighlightEnabled; }
+    public static void    setSlayerSpringHighlightEnabled(boolean v) { cfg.slayerSpringHighlightEnabled = v; save(); }
+    public static int     getSlayerSpringColor()                { return live("slayerSpringColor", cfg.slayerSpringColor); }
+    public static void    setSlayerSpringColor(int v)           { cfg.slayerSpringColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerSpringTracerEnabled()         { return cfg.slayerSpringTracerEnabled; }
+    public static void    setSlayerSpringTracerEnabled(boolean v) { cfg.slayerSpringTracerEnabled = v; save(); }
+    public static int     getSlayerSpringTracerColor()          { return live("slayerSpringTracerColor", cfg.slayerSpringTracerColor); }
+    public static void    setSlayerSpringTracerColor(int v)     { cfg.slayerSpringTracerColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerIchorHighlightEnabled()       { return cfg.slayerIchorHighlightEnabled; }
+    public static void    setSlayerIchorHighlightEnabled(boolean v) { cfg.slayerIchorHighlightEnabled = v; save(); }
+    public static int     getSlayerIchorHighlightColor()        { return live("slayerIchorHighlightColor", cfg.slayerIchorHighlightColor); }
+    public static void    setSlayerIchorHighlightColor(int v)   { cfg.slayerIchorHighlightColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerIceReminderEnabled()          { return cfg.slayerIceReminderEnabled; }
+    public static void    setSlayerIceReminderEnabled(boolean v) { cfg.slayerIceReminderEnabled = v; save(); }
+    public static boolean isSlayerManiaHelperEnabled()          { return cfg.slayerManiaHelperEnabled; }
+    public static void    setSlayerManiaHelperEnabled(boolean v) { cfg.slayerManiaHelperEnabled = v; save(); }
+    public static boolean isSlayerManiaTimerEnabled()           { return cfg.slayerManiaTimerEnabled; }
+    public static void    setSlayerManiaTimerEnabled(boolean v) { cfg.slayerManiaTimerEnabled = v; save(); }
+    public static boolean isSlayerMelonWarningEnabled()         { return cfg.slayerMelonWarningEnabled; }
+    public static void    setSlayerMelonWarningEnabled(boolean v) { cfg.slayerMelonWarningEnabled = v; save(); }
+    public static int     getSlayerMelonHearts()                { return cfg.slayerMelonHearts; }
+    public static void    setSlayerMelonHearts(int v)           { cfg.slayerMelonHearts = Math.max(1, Math.min(100, v)); save(); }
+    public static boolean isSlayerClotgoyleHelperEnabled()      { return cfg.slayerClotgoyleHelperEnabled; }
+    public static void    setSlayerClotgoyleHelperEnabled(boolean v) { cfg.slayerClotgoyleHelperEnabled = v; save(); }
+    public static boolean isSlayerDemonTimerEnabled() { return cfg.slayerDemonTimerEnabled; }
+    public static void setSlayerDemonTimerEnabled(boolean v) { cfg.slayerDemonTimerEnabled = v; save(); }
+    public static boolean isSlayerDemonTimerHud() { return cfg.slayerDemonTimerHud; }
+    public static void setSlayerDemonTimerHud(boolean v) { cfg.slayerDemonTimerHud = v; save(); }
+    public static boolean isSlayerDemonTimerWorld() { return cfg.slayerDemonTimerWorld; }
+    public static void setSlayerDemonTimerWorld(boolean v) { cfg.slayerDemonTimerWorld = v; save(); }
+    public static boolean isSlayerDemonTimerNames()         { return cfg.slayerDemonTimerNames; }
+    public static void    setSlayerDemonTimerNames(boolean v) { cfg.slayerDemonTimerNames = v; save(); }
+    public static int     getSlayerDemonTimerColor()        { return live("slayerDemonTimerColor", cfg.slayerDemonTimerColor); }
+    public static void    setSlayerDemonTimerColor(int v)   { cfg.slayerDemonTimerColor = v & 0xFFFFFF; save(); }
+    public static float getSlayerDemonHudX() { return cfg.slayerDemonHudX; }
+    public static void setSlayerDemonHudX(float v) { cfg.slayerDemonHudX = v; save(); }
+    public static float getSlayerDemonHudY() { return cfg.slayerDemonHudY; }
+    public static void setSlayerDemonHudY(float v) { cfg.slayerDemonHudY = v; save(); }
+    public static float getSlayerDemonHudScale() { return cfg.slayerDemonHudScale; }
+    public static void setSlayerDemonHudScale(float v) { cfg.slayerDemonHudScale = v; save(); }
+    public static boolean isSlayerAttunementColours()  { return cfg.slayerAttunementColours; }
+    public static void    setSlayerAttunementColours(boolean v) { cfg.slayerAttunementColours = v; save(); }
+    public static boolean isSlayerAttunementTint()  { return cfg.slayerAttunementTint; }
+    public static void    setSlayerAttunementTint(boolean v) { cfg.slayerAttunementTint = v; save(); }
+    public static int     getSlayerAshenColor()  { return live("slayerAshenColor", cfg.slayerAshenColor); }
+    public static void    setSlayerAshenColor(int v) { cfg.slayerAshenColor = v & 0xFFFFFF; save(); }
+    public static int     getSlayerSpiritColor()  { return live("slayerSpiritColor", cfg.slayerSpiritColor); }
+    public static void    setSlayerSpiritColor(int v) { cfg.slayerSpiritColor = v & 0xFFFFFF; save(); }
+    public static int     getSlayerAuricColor()  { return live("slayerAuricColor", cfg.slayerAuricColor); }
+    public static void    setSlayerAuricColor(int v) { cfg.slayerAuricColor = v & 0xFFFFFF; save(); }
+    public static int     getSlayerCrystalColor()  { return live("slayerCrystalColor", cfg.slayerCrystalColor); }
+    public static void    setSlayerCrystalColor(int v) { cfg.slayerCrystalColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerDaggerHud()  { return cfg.slayerDaggerHud; }
+    public static void    setSlayerDaggerHud(boolean v) { cfg.slayerDaggerHud = v; save(); }
+    public static boolean isSlayerHideDaggerMessages()  { return cfg.slayerHideDaggerMessages; }
+    public static void    setSlayerHideDaggerMessages(boolean v) { cfg.slayerHideDaggerMessages = v; save(); }
+    public static boolean isSlayerFirePillar()  { return cfg.slayerFirePillar; }
+    public static void    setSlayerFirePillar(boolean v) { cfg.slayerFirePillar = v; save(); }
+    public static boolean isSlayerSkullHighlight()  { return cfg.slayerSkullHighlight; }
+    public static void    setSlayerSkullHighlight(boolean v) { cfg.slayerSkullHighlight = v; save(); }
+    public static int     getSlayerSkullHighlightColor()  { return live("slayerSkullHighlightColor", cfg.slayerSkullHighlightColor); }
+    public static void    setSlayerSkullHighlightColor(int v) { cfg.slayerSkullHighlightColor = v & 0xFFFFFF; save(); }
+    public static boolean isSlayerSkullTracer()  { return cfg.slayerSkullTracer; }
+    public static void    setSlayerSkullTracer(boolean v) { cfg.slayerSkullTracer = v; save(); }
+    public static int     getSlayerSkullTracerColor()  { return live("slayerSkullTracerColor", cfg.slayerSkullTracerColor); }
+    public static void    setSlayerSkullTracerColor(int v) { cfg.slayerSkullTracerColor = v & 0xFFFFFF; save(); }
+    public static float getSlayerDaggerHudX() { return cfg.slayerDaggerHudX; }
+    public static void setSlayerDaggerHudX(float v) { cfg.slayerDaggerHudX = v; save(); }
+    public static float getSlayerDaggerHudY() { return cfg.slayerDaggerHudY; }
+    public static void setSlayerDaggerHudY(float v) { cfg.slayerDaggerHudY = v; save(); }
+    public static float getSlayerDaggerHudScale() { return cfg.slayerDaggerHudScale; }
+    public static void setSlayerDaggerHudScale(float v) { cfg.slayerDaggerHudScale = v; save(); }
+    public static float   getSlayerAlertHudX()                  { return cfg.slayerAlertHudX; }
+    public static float   getSlayerAlertHudY()                  { return cfg.slayerAlertHudY; }
+    public static float   getSlayerAlertHudScale()              { return cfg.slayerAlertHudScale; }
+    public static void    setSlayerAlertHudX(float v)           { cfg.slayerAlertHudX = clamp01(v); }
+    public static void    setSlayerAlertHudY(float v)           { cfg.slayerAlertHudY = clamp01(v); }
+    public static void    setSlayerAlertHudScale(float v)       { cfg.slayerAlertHudScale = clampHudScale(v); }
     public static void    setSlayerEndermanBossColor(int v)     { cfg.slayerEndermanBossColor = v & 0xFFFFFF; save(); }
     public static boolean isSlayerChiefHideOthers()             { return cfg.slayerChiefHideOthers; }
     public static void    setSlayerChiefHideOthers(boolean v)   { cfg.slayerChiefHideOthers = v; save(); }
@@ -346,7 +551,7 @@ public class PhantomConfig {
     public static boolean        isDropLocationsEnabled()  { return cfg.dropLocationsEnabled; }
     public static boolean        isWaypointLinesEnabled()            { return cfg.waypointLinesEnabled; }
     public static boolean        isWaypointLinesSuppliesEnabled()    { return cfg.waypointLinesSuppliesEnabled; }
-    public static int            getWaypointLinesColor()             { return cfg.waypointLinesColor; }
+    public static int            getWaypointLinesColor()             { return live("waypointLinesColor", cfg.waypointLinesColor); }
     public static float          getWaypointLinesWidth()             { return cfg.waypointLinesWidth; }
     public static boolean        isWaypointLinesFlatPearlsEnabled()  { return cfg.waypointLinesFlatPearlsEnabled; }
     public static SecondSupplyPreference getSecondSupplyPreference() { return secondSupplyPreference; }
@@ -359,21 +564,21 @@ public class PhantomConfig {
     public static PingMode       getPingMode()             { return safeEnum(PingMode.class, cfg.pingMode, PingMode.SET); }
     public static float          getWaypointFillAlpha()    { return cfg.waypointFillAlpha; }
     public static float          getBeaconAlpha()          { return cfg.beaconAlpha; }
-    public static int            getWpColNormal()          { return cfg.wpColNormal; }
-    public static int            getWpColCorrect()         { return cfg.wpColCorrect; }
-    public static int            getWpColHovered()         { return cfg.wpColHovered; }
-    public static int            getWpColReady()           { return cfg.wpColReady; }
-    public static int            getBeaconColNormal()      { return cfg.beaconColNormal; }
-    public static int            getBeaconColCorrect()     { return cfg.beaconColCorrect; }
+    public static int            getWpColNormal()          { return live("wpColNormal", cfg.wpColNormal); }
+    public static int            getWpColCorrect()         { return live("wpColCorrect", cfg.wpColCorrect); }
+    public static int            getWpColHovered()         { return live("wpColHovered", cfg.wpColHovered); }
+    public static int            getWpColReady()           { return live("wpColReady", cfg.wpColReady); }
+    public static int            getBeaconColNormal()      { return live("beaconColNormal", cfg.beaconColNormal); }
+    public static int            getBeaconColCorrect()     { return live("beaconColCorrect", cfg.beaconColCorrect); }
     public static float          getBuildBeaconAlpha()     { return cfg.buildBeaconAlpha; }
-    public static int            getElleOutlineColor()     { return cfg.elleOutlineColor; }
-    public static int            getElleBeaconColor()      { return cfg.elleBeaconColor; }
+    public static int            getElleOutlineColor()     { return live("elleOutlineColor", cfg.elleOutlineColor); }
+    public static int            getElleBeaconColor()      { return live("elleBeaconColor", cfg.elleBeaconColor); }
     public static String         getKuudraApiKey()         { return cfg.kuudraApiKey; }
     public static boolean        isBlockSlot9Enabled()     { return cfg.blockSlot9Enabled; }
     public static boolean        isBlockAtomsplitEnabled() { return cfg.blockAtomsplitEnabled; }
     public static boolean        isIchorRadiusEnabled()    { return cfg.ichorRadiusEnabled; }
     public static boolean        isFireVeilOverlayEnabled() { return cfg.fireVeilOverlayEnabled; }
-    public static int            getFireVeilOverlayColor() { return cfg.fireVeilOverlayColor; }
+    public static int            getFireVeilOverlayColor() { return live("fireVeilOverlayColor", cfg.fireVeilOverlayColor); }
     public static boolean        isRightPeakBlockHighlightEnabled() { return cfg.rightPeakBlockHighlightEnabled; }
     public static boolean        isStunPreviewEnabled()           { return cfg.stunPreviewEnabled; }
     public static boolean        isStunPreviewLeftEnabled()       { return cfg.stunPreviewLeftEnabled; }
@@ -393,7 +598,7 @@ public class PhantomConfig {
     public static float          getBackboneProgressBarHudScale() { return cfg.backboneProgressBarHudScale; }
     public static boolean        isKuudraHighlightEnabled()      { return cfg.kuudraHighlightEnabled; }
     public static boolean        isKuudraHighlightFilled()       { return cfg.kuudraHighlightFilled; }
-    public static int            getKuudraHighlightColor()       { return cfg.kuudraHighlightColor; }
+    public static int            getKuudraHighlightColor()       { return live("kuudraHighlightColor", cfg.kuudraHighlightColor); }
     public static boolean        isEtherwarpSlotBlockerEnabled()  { return cfg.etherwarpSlotBlockerEnabled; }
     public static boolean        isSupplyWaypointsEnabled()        { return cfg.supplyWaypointsEnabled; }
     public static boolean        isSupplyBeaconsEnabled()          { return cfg.supplyBeaconsEnabled; }
@@ -432,7 +637,7 @@ public class PhantomConfig {
     public static boolean        isTentacleGrabHudEnabled()                { return cfg.tentacleGrabHudEnabled; }
     public static boolean        isGiantHitboxFilled()                     { return cfg.giantHitboxFilled; }
     public static float          getGiantHitboxFillOpacity()               { return cfg.giantHitboxFillOpacity; }
-    public static int            getGiantHitboxColor()                     { return cfg.giantHitboxColor; }
+    public static int            getGiantHitboxColor()                     { return live("giantHitboxColor", cfg.giantHitboxColor); }
 
     public static int getPickupDurationMs() {
         int tier = KuudraTierDetector.getTier();
@@ -575,6 +780,8 @@ public class PhantomConfig {
     public static void setLavaTweaksEnabled(boolean v) { cfg.lavaTweaksEnabled = v;    save(); rebuildChunks(); }
     public static void setLavaMode(LavaMode m)         { lavaMode = m;             save(); rebuildChunks(); }
     public static void setLavaOpacity(float v)         { cfg.lavaOpacity = clamp01(v); save(); rebuildChunks(); }
+    public static void previewLavaOpacity(float v)     { cfg.lavaOpacity = clamp01(v); save(); }
+    public static void previewLavaColor(int c)         { cfg.lavaColor = c;            save(); }
     public static void setLavaColor(int c)             { cfg.lavaColor = c;            save(); rebuildChunks(); }
     public static void setLavaAsWater(boolean v)       { cfg.lavaAsWater = v;          save(); rebuildChunks(); }
     public static void setLavaColorOverride(boolean v) { cfg.lavaColorOverride = v;    save(); rebuildChunks(); }
@@ -747,13 +954,13 @@ public class PhantomConfig {
     public static float getDirectionHudX()     { return cfg.directionHudX; }
     public static float getDirectionHudY()     { return cfg.directionHudY; }
     public static float getDirectionHudScale() { return cfg.directionHudScale; }
-    public static int   getDirectionHudColor()      { return cfg.directionHudColor; }
+    public static int   getDirectionHudColor()      { return live("directionHudColor", cfg.directionHudColor); }
     public static boolean isDirectionHudBold()      { return cfg.directionHudBold; }
     public static boolean isDirectionHudPerColour() { return cfg.directionHudPerColour; }
-    public static int   getDirectionColRight()      { return cfg.directionColRight; }
-    public static int   getDirectionColLeft()       { return cfg.directionColLeft; }
-    public static int   getDirectionColFront()      { return cfg.directionColFront; }
-    public static int   getDirectionColBack()       { return cfg.directionColBack; }
+    public static int   getDirectionColRight()      { return live("directionColRight", cfg.directionColRight); }
+    public static int   getDirectionColLeft()       { return live("directionColLeft", cfg.directionColLeft); }
+    public static int   getDirectionColFront()      { return live("directionColFront", cfg.directionColFront); }
+    public static int   getDirectionColBack()       { return live("directionColBack", cfg.directionColBack); }
     public static void setDirectionHudColor(int v)          { cfg.directionHudColor = v & 0xFFFFFF; save(); }
     public static void setDirectionHudBold(boolean v)       { cfg.directionHudBold = v; save(); }
     public static void setDirectionHudPerColour(boolean v)  { cfg.directionHudPerColour = v; save(); }
@@ -968,6 +1175,142 @@ public class PhantomConfig {
     // Item customisation
     public static void setItemCustomizationEnabled(boolean v) { cfg.itemCustomizationEnabled = v; save(); }
 
+    // ── SkyBlock profiles ─────────────────────────────────────────────────────
+
+    public static String getActiveProfile() { return cfg.activeProfile; }
+
+    public static void switchProfile(String key) {
+        if (cfg.profiles == null) cfg.profiles = new java.util.HashMap<>();
+        if (cfg.activeProfile == null) cfg.oldSettings = takeProfileSettings();
+        else cfg.profiles.put(cfg.activeProfile, takeProfileSettings());
+        ProfileSettings next = cfg.profiles.get(key);
+        applyProfileSettings(next != null ? next : startingSettings(key));
+        cfg.activeProfile = key;
+        save();
+    }
+
+    private static ProfileSettings startingSettings(String key) {
+        String claimer = getEarlierStatsProfile();
+        if (cfg.oldSettings == null || claimer != null && !claimer.equals(key)) return new ProfileSettings();
+        ProfileSettings p = GSON.fromJson(GSON.toJson(cfg.oldSettings), ProfileSettings.class);
+        // The claiming profile only starts afresh if an older version rewrote the config, and then these
+        // counts are already its own.
+        if (claimer != null) return p;
+        p.chestTotal = p.chestSuccess = p.chestFail = 0;
+        p.totalRunTimeSum = null;
+        p.totalRunCount = null;
+        return p;
+    }
+
+    // Kept in its own file: an older version rewrites the config without the fields it doesn't know, which
+    // forgot this and let the same stats be added a second time.
+    private static java.nio.file.Path earlierStatsFile() {
+        return com.phantomaddons.utils.PhantomPaths.resolve("phantomaddons_earlier_stats.txt");
+    }
+
+    public static String getEarlierStatsProfile() {
+        java.nio.file.Path file = earlierStatsFile();
+        try {
+            if (java.nio.file.Files.exists(file)) {
+                String key = java.nio.file.Files.readString(file).trim();
+                if (!key.isEmpty()) return key;
+            }
+        } catch (java.io.IOException e) {
+            PhantomAddons.LOGGER.error("[Config] Couldn't read {}", file, e);
+        }
+        if (cfg.earlierStatsProfile != null) keepEarlierStatsProfile(cfg.earlierStatsProfile);
+        return cfg.earlierStatsProfile;
+    }
+
+    private static void keepEarlierStatsProfile(String key) {
+        java.nio.file.Path file = earlierStatsFile();
+        try {
+            if (key == null) java.nio.file.Files.deleteIfExists(file);
+            else java.nio.file.Files.writeString(file, key);
+        } catch (java.io.IOException e) {
+            PhantomAddons.LOGGER.error("[Config] Couldn't write {}", file, e);
+        }
+    }
+
+    public static boolean hasEarlierCounts() {
+        ProfileSettings p = cfg.oldSettings;
+        return p != null && (p.chestTotal > 0 || p.totalRunCount != null && Arrays.stream(p.totalRunCount).anyMatch(n -> n > 0));
+    }
+
+    public static void setEarlierStatsClaimed(boolean claimed) {
+        ProfileSettings p = cfg.oldSettings;
+        int sign = claimed ? 1 : -1;
+        if (p != null) {
+            for (int t = 0; t < 6; t++) {
+                if (p.totalRunTimeSum != null) cfg.totalRunTimeSum[t] = Math.max(0, cfg.totalRunTimeSum[t] + sign * p.totalRunTimeSum[t]);
+                if (p.totalRunCount != null) cfg.totalRunCount[t] = Math.max(0, cfg.totalRunCount[t] + sign * p.totalRunCount[t]);
+            }
+            cfg.chestTotal   = Math.clamp(cfg.chestTotal + sign * p.chestTotal, 0, 60);
+            cfg.chestSuccess = Math.clamp(cfg.chestSuccess + sign * p.chestSuccess, 0, 60);
+            cfg.chestFail    = Math.clamp(cfg.chestFail + sign * p.chestFail, 0, 60);
+        }
+        cfg.earlierStatsProfile = claimed ? cfg.activeProfile : null;
+        keepEarlierStatsProfile(cfg.earlierStatsProfile);
+        save();
+    }
+
+    private static ProfileSettings takeProfileSettings() {
+        ProfileSettings p = new ProfileSettings();
+        p.kuudraTalisman   = kuudraTalisman.name();
+        p.kuudraPetRarity  = kuudraPetRarity.name();
+        p.kuudraPetLevel   = cfg.kuudraPetLevel;
+        p.essenceOfCrimson = cfg.essenceOfCrimson;
+        p.echoOfEssence    = cfg.echoOfEssence;
+        p.cooledForges     = cfg.cooledForges;
+        p.factionMage      = cfg.profitFactionMage;
+        p.kuudraNpcPrices  = cfg.kuudraNpcPrices;
+        p.kuudraSellOffer  = isKuudraSellOffer();
+        p.slayerNpcPrices  = cfg.slayerNpcPrices;
+        p.slayerSellOffer  = isSlayerSellOffer();
+        p.chestTotal       = cfg.chestTotal;
+        p.chestSuccess     = cfg.chestSuccess;
+        p.chestFail        = cfg.chestFail;
+        p.wardrobeSlot     = cfg.lastEquippedWardrobeSlot;
+        p.totalRunTimeSum  = cfg.totalRunTimeSum.clone();
+        p.totalRunCount    = cfg.totalRunCount.clone();
+        return p;
+    }
+
+    private static void applyProfileSettings(ProfileSettings p) {
+        kuudraTalisman               = safeEnum(KuudraTalisman.class, p.kuudraTalisman, KuudraTalisman.NONE);
+        kuudraPetRarity              = safeEnum(KuudraPetRarity.class, p.kuudraPetRarity, KuudraPetRarity.LEGENDARY);
+        cfg.kuudraPetLevel           = p.kuudraPetLevel;
+        cfg.essenceOfCrimson         = p.essenceOfCrimson;
+        cfg.echoOfEssence            = p.echoOfEssence;
+        cfg.cooledForges             = p.cooledForges;
+        cfg.profitFactionMage        = p.factionMage;
+        cfg.kuudraNpcPrices          = p.kuudraNpcPrices;
+        cfg.kuudraSellOffer          = p.kuudraSellOffer;
+        cfg.slayerNpcPrices          = p.slayerNpcPrices;
+        cfg.slayerSellOffer          = p.slayerSellOffer;
+        cfg.chestTotal               = p.chestTotal;
+        cfg.chestSuccess             = p.chestSuccess;
+        cfg.chestFail                = p.chestFail;
+        cfg.lastEquippedWardrobeSlot = p.wardrobeSlot;
+        cfg.totalRunTimeSum          = p.totalRunTimeSum != null && p.totalRunTimeSum.length == 6 ? p.totalRunTimeSum.clone() : new double[6];
+        cfg.totalRunCount            = p.totalRunCount != null && p.totalRunCount.length == 6 ? p.totalRunCount.clone() : new int[6];
+    }
+
+    private static final class ProfileSettings {
+        String   kuudraTalisman   = KuudraTalisman.NONE.name();
+        String   kuudraPetRarity  = KuudraPetRarity.LEGENDARY.name();
+        int      kuudraPetLevel   = 100;
+        int      essenceOfCrimson = 10;
+        int      echoOfEssence    = 10;
+        int      cooledForges     = 5;
+        boolean  factionMage      = true;
+        boolean  kuudraNpcPrices, kuudraSellOffer, slayerNpcPrices, slayerSellOffer;
+        int      chestTotal, chestSuccess, chestFail;
+        int      wardrobeSlot     = -1;
+        double[] totalRunTimeSum;
+        int[]    totalRunCount;
+    }
+
     // ── Load / Save ───────────────────────────────────────────────────────────
 
     private static boolean firstRun;
@@ -1022,8 +1365,6 @@ public class PhantomConfig {
             d.autoGfsDisableHpPercent = d.autoGfsDisableHpPercent >= 25 ? Math.min(100, d.autoGfsDisableHpPercent) : 40;
             d.lavaOpacity             = clamp01(d.lavaOpacity);
             d.uiGuiScale = d.uiGuiScale <= 0f ? 1.0f : Math.max(0.6f, Math.min(1.8f, d.uiGuiScale));
-            // Before there was a content size, the menu size grew the window but not what was in it.
-            // Undoing the menu size on the contents keeps an existing menu looking as it did.
             if (d.uiContentScale <= 0f) d.uiContentScale = 1f / d.uiGuiScale;
             d.uiContentScale = Math.max(0.6f, Math.min(1.5f, d.uiContentScale));
             d.pvGuiScale     = d.pvGuiScale     <= 0f ? 1.0f : Math.max(0.6f, Math.min(2.5f, d.pvGuiScale));
@@ -1110,6 +1451,11 @@ public class PhantomConfig {
             if (d.abilities == null) d.abilities = new com.phantomaddons.features.abilities.AbilitySettings();
             d.abilities.sanitize();
 
+            // one setting for both trackers became one each
+            if (d.kuudraSellOffer == null) d.kuudraSellOffer = !d.profitBazaarInstaSell;
+            if (d.slayerSellOffer == null) d.slayerSellOffer = !d.profitBazaarInstaSell;
+
+            shareSlayerSettings(d);
             cfg = d;
 
             ItemCustomization.loadFrom(d.itemCategorySettings, d.itemCustomCategories);
@@ -1129,8 +1475,43 @@ public class PhantomConfig {
         } catch (IOException e) { PhantomAddons.LOGGER.error("Failed to load config", e); }
     }
 
+    // ── Colour picker ─────────────────────────────────────────────────────────
+
+    private static String askedChroma;   // the key the last colour getter went by
+
+    private static int live(String key, int stored) {
+        askedChroma = key;
+        if (!cfg.chromaColours.contains(key)) return stored;
+        return java.awt.Color.HSBtoRGB(System.currentTimeMillis() % 4000L / 4000f, 1f, 1f) & 0xFFFFFF;
+    }
+
+    public static String chromaKey(java.util.function.Supplier<Integer> get) {
+        askedChroma = null;
+        get.get();
+        return askedChroma;
+    }
+
+    public static boolean isChroma(String key) { return cfg.chromaColours.contains(key); }
+
+    public static void setChroma(String key, boolean on) {
+        boolean changed = cfg.chromaColours.remove(key);
+        if (on) cfg.chromaColours.add(key);
+        if (on || changed) save();
+    }
+
+    public static java.util.List<Integer> getRecentColours() { return cfg.recentColours; }
+
+    public static void addRecentColour(int rgb) {
+        cfg.recentColours.remove(Integer.valueOf(rgb));
+        cfg.recentColours.add(0, rgb);
+        while (cfg.recentColours.size() > 16) cfg.recentColours.remove(cfg.recentColours.size() - 1);
+        save();
+    }
+
     public static void save() {
         Data d = cfg.clone();
+        d.chromaColours          = new java.util.ArrayList<>(cfg.chromaColours);   // written from another thread
+        d.recentColours          = new java.util.ArrayList<>(cfg.recentColours);
         d.keyScheme              = KEY_SCHEME;
 
         d.roleMode               = roleMode.name();
@@ -1154,6 +1535,7 @@ public class PhantomConfig {
         d.soundTweaks          = prunedTweaks(soundTweaks);
         d.particleTweaks       = prunedTweaks(particleTweaks);
         d.abilities            = GSON.fromJson(GSON.toJson(cfg.abilities), com.phantomaddons.features.abilities.AbilitySettings.class);
+        d.profiles             = cfg.profiles == null ? null : new java.util.HashMap<>(cfg.profiles);
 
         pendingWrite = d;
         lastSaveRequestMs = System.currentTimeMillis();
@@ -1213,7 +1595,7 @@ public class PhantomConfig {
         try { return Enum.valueOf(type, val); } catch (Exception e) { return fallback; }
     }
 
-    private static void rebuildChunks() {
+    public static void rebuildChunks() {
         Minecraft mc = Minecraft.getInstance();
         //? if <26.2 {
         /*if (mc.levelRenderer != null) mc.levelRenderer.allChanged();
@@ -1261,6 +1643,43 @@ public class PhantomConfig {
     public static final String SOUND_TENTACLE_GRAB   = "tentacle_grab";
     public static final String SOUND_STUN_REMINDER   = "stun_reminder";
 
+    public static class SlayerOptions {
+        public int     highlightColor;
+        public boolean highlight;
+        public boolean spawnAlert;
+        public boolean minibossAlert;
+        public boolean minibossHighlight;
+        public boolean killTime;
+        public boolean cocoonAlert;
+        public boolean profitTracker;
+        public float   profitX = 0.01f;
+        public float   profitY = 0.3f;
+        public float   profitScale = 1.0f;
+        public int     profitRows = 8;
+    }
+
+    private static void shareSlayerSettings(Data d) {
+        if (d.slayerSettingsShared) return;
+        d.slayerSettingsShared = true;
+        d.slayerHighlight |= d.slayerWolfBossEnabled || d.slayerEndermanBossEnabled;
+        if (d.slayers == null) return;
+        for (SlayerOptions o : d.slayers.values()) {
+            d.slayerHighlight |= o.highlight;
+            d.slayerSpawnAlert |= o.spawnAlert;
+            d.slayerMinibossAlert |= o.minibossAlert;
+            d.slayerMinibossHighlight |= o.minibossHighlight;
+            d.slayerKillTime |= o.killTime;
+            d.slayerCocoonAlert |= o.cocoonAlert;
+            if (o.profitTracker) {
+                d.slayerProfitTracker = true;
+                d.slayerProfitX = o.profitX;
+                d.slayerProfitY = o.profitY;
+                d.slayerProfitScale = o.profitScale;
+                d.slayerProfitRows = o.profitRows;
+            }
+        }
+    }
+
     public static class NotificationSound {
         public boolean enabled = false;
         public String  soundId = "minecraft:entity.experience_orb.pickup";
@@ -1286,6 +1705,7 @@ public class PhantomConfig {
         public float   opacity = 100f;
         public float   rangeMin = 0f, rangeMax = 50f; // particles only: blocks from the player; max 50 = no limit
         public boolean disabled = false; // muted / hidden entirely, whatever the percentage says
+        public long    used; // when the user last changed this entry
         public TweakEntry() {}
     }
 
@@ -1328,6 +1748,17 @@ public class PhantomConfig {
 
     private static boolean migratedExplosionHider = false;
 
+    private static TweakEntry touch(Map<String, TweakEntry> map, String id) {
+        TweakEntry e = map.computeIfAbsent(id, k -> new TweakEntry());
+        e.used = System.currentTimeMillis();
+        return e;
+    }
+
+    public static long tweakLastUsed(boolean sounds, String id) {
+        TweakEntry e = (sounds ? soundTweaks : particleTweaks).get(id);
+        return e != null ? e.used : 0L;
+    }
+
     public static java.util.List<String> modifiedTweaks(boolean sounds) {
         java.util.List<String> out = new java.util.ArrayList<>();
         for (Map.Entry<String, TweakEntry> e : (sounds ? soundTweaks : particleTweaks).entrySet()) {
@@ -1344,6 +1775,7 @@ public class PhantomConfig {
             TweakEntry e = map.get(id);
             if (e == null && !on) continue;
             if (e == null) e = map.computeIfAbsent(id, k -> new TweakEntry());
+            if (e.enabled != on) e.used = System.currentTimeMillis();
             e.enabled = on;
         }
         refreshTweakFlags();
@@ -1371,11 +1803,11 @@ public class PhantomConfig {
     }
 
     public static boolean isSoundDisabled(String id)            { TweakEntry e = soundTweaks.get(id); return e != null && e.disabled; }
-    public static void    setSoundDisabled(String id, boolean v) { soundTweaks.computeIfAbsent(id, k -> new TweakEntry()).disabled = v; refreshTweakFlags(); save(); }
+    public static void    setSoundDisabled(String id, boolean v) { touch(soundTweaks, id).disabled = v; refreshTweakFlags(); save(); }
     public static boolean isParticleOpacityEnabled(String id)            { TweakEntry e = particleTweaks.get(id); return e != null && e.opacityEnabled; }
-    public static void    setParticleOpacityEnabled(String id, boolean v) { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).opacityEnabled = v; refreshTweakFlags(); save(); }
+    public static void    setParticleOpacityEnabled(String id, boolean v) { touch(particleTweaks, id).opacityEnabled = v; refreshTweakFlags(); save(); }
     public static float   getParticleOpacityValue(String id)             { TweakEntry e = particleTweaks.get(id); return e != null ? e.opacity : 100f; }
-    public static void    setParticleOpacityValue(String id, float v)    { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).opacity = Math.max(0f, Math.min(100f, v)); save(); }
+    public static void    setParticleOpacityValue(String id, float v)    { touch(particleTweaks, id).opacity = Math.max(0f, Math.min(100f, v)); save(); }
     public static float particleOpacityFactor(String id) {
         TweakEntry e = particleTweaks.get(id);
         return e != null && e.enabled ? e.opacity / 100f : 1f;
@@ -1386,7 +1818,7 @@ public class PhantomConfig {
     public static float getParticleRangeMin(String id) { TweakEntry e = particleTweaks.get(id); return e != null ? e.rangeMin : 0f; }
     public static float getParticleRangeMax(String id) { TweakEntry e = particleTweaks.get(id); return e != null ? e.rangeMax : PARTICLE_RANGE_LIMIT; }
     public static void setParticleRange(String id, float min, float max) {
-        TweakEntry e = particleTweaks.computeIfAbsent(id, k -> new TweakEntry());
+        TweakEntry e = touch(particleTweaks, id);
         e.rangeMin = Math.max(0f, Math.min(PARTICLE_RANGE_LIMIT, min));
         e.rangeMax = Math.max(e.rangeMin, Math.min(PARTICLE_RANGE_LIMIT, max));
         save();
@@ -1402,17 +1834,17 @@ public class PhantomConfig {
     }
 
     public static boolean isParticleDisabled(String id)            { TweakEntry e = particleTweaks.get(id); return e != null && e.disabled; }
-    public static void    setParticleDisabled(String id, boolean v) { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).disabled = v; refreshTweakFlags(); save(); }
+    public static void    setParticleDisabled(String id, boolean v) { touch(particleTweaks, id).disabled = v; refreshTweakFlags(); save(); }
 
     public static boolean isSoundTweakEnabled(String id)            { TweakEntry e = soundTweaks.get(id); return e != null && e.enabled; }
-    public static void    setSoundTweakEnabled(String id, boolean v) { soundTweaks.computeIfAbsent(id, k -> new TweakEntry()).enabled = v; refreshTweakFlags(); save(); }
+    public static void    setSoundTweakEnabled(String id, boolean v) { touch(soundTweaks, id).enabled = v; refreshTweakFlags(); save(); }
     public static float   getSoundTweakValue(String id)             { TweakEntry e = soundTweaks.get(id); return e != null ? e.value : 100f; }
-    public static void    setSoundTweakValue(String id, float v)    { soundTweaks.computeIfAbsent(id, k -> new TweakEntry()).value = Math.max(0f, Math.min(SOUND_TWEAK_MAX, v)); save(); }
+    public static void    setSoundTweakValue(String id, float v)    { touch(soundTweaks, id).value = Math.max(0f, Math.min(SOUND_TWEAK_MAX, v)); save(); }
 
     public static boolean isParticleTweakEnabled(String id)            { TweakEntry e = particleTweaks.get(id); return e != null && e.enabled; }
-    public static void    setParticleTweakEnabled(String id, boolean v) { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).enabled = v; refreshTweakFlags(); save(); }
+    public static void    setParticleTweakEnabled(String id, boolean v) { touch(particleTweaks, id).enabled = v; refreshTweakFlags(); save(); }
     public static float   getParticleTweakValue(String id)             { TweakEntry e = particleTweaks.get(id); return e != null ? e.value : 100f; }
-    public static void    setParticleTweakValue(String id, float v)    { particleTweaks.computeIfAbsent(id, k -> new TweakEntry()).value = Math.max(0f, Math.min(PARTICLE_TWEAK_MAX, v)); save(); }
+    public static void    setParticleTweakValue(String id, float v)    { touch(particleTweaks, id).value = Math.max(0f, Math.min(PARTICLE_TWEAK_MAX, v)); save(); }
 
     private static NotificationSound defaultSound(String key) {
         if (SOUND_PEARL_NOW.equals(key))
@@ -1482,6 +1914,8 @@ public class PhantomConfig {
         String  lavaMode          = "DEFAULT";
         float   lavaOpacity       = 1f;
         int     lavaColor         = 0xFFAA0000;
+        java.util.List<String>  chromaColours = new java.util.ArrayList<>();
+        java.util.List<Integer> recentColours = new java.util.ArrayList<>();
         boolean lavaAsWater       = false;
         boolean lavaColorOverride = false;
 
@@ -1548,6 +1982,7 @@ public class PhantomConfig {
         boolean pvTabIcons = true;
         boolean pvPartyFinderPreview = true;
         boolean pvClickNames = true;
+        String pvCardOnJoin = "OFF";
         boolean autoSprintEnabled       = false;
         boolean slotBindsEnabled        = false;
         int     slotBindSetKey          = -1;
@@ -1761,6 +2196,78 @@ public class PhantomConfig {
         int     slayerWolfBossColor   = 0xFF8A2B;
         boolean slayerEndermanBossEnabled = false;
         int     slayerEndermanBossColor   = 0xB040FF;
+        java.util.Map<String, SlayerOptions> slayers = new java.util.HashMap<>();
+        boolean slayerSettingsShared = false;
+        boolean slayerHighlight = false;
+        boolean slayerSpawnAlert = false;
+        boolean slayerMinibossAlert = false;
+        boolean slayerMinibossHighlight = false;
+        boolean slayerCocoonAlert = false;
+        boolean slayerKillTime = false;
+        boolean slayerPbAlert = false;
+        boolean slayerProfitTracker = false;
+        java.util.Set<String> slayerAllTimeViews = new java.util.HashSet<>();
+        java.util.Set<String> crossedTrackerLines = new java.util.HashSet<>();
+        boolean profitShowingAllTime = false;
+        int     slayerProfitRows = 8;
+        float   slayerProfitX = 0.01f;
+        float   slayerProfitY = 0.3f;
+        float   slayerProfitScale = 1.0f;
+        boolean slayerGlyphNotifyEnabled = false;
+        boolean skyHanniImportAnswered = false;
+        boolean iqImportAnswered = false;
+        boolean slayerGlyphHighlightEnabled = false;
+        int     slayerGlyphHighlightColor   = 0xFF5555;
+        boolean slayerGlyphTracerEnabled = false;
+        int     slayerGlyphTracerColor   = 0xFF55FF;
+        boolean slayerArrowGfsEnabled    = false;   // Twilight
+        boolean slayerToxicGfsEnabled    = false;
+        boolean slayerBlazeTwilightGfs   = false;
+        int     slayerTwilightPerBoss    = 1;
+        boolean slayerPoisonWarningEnabled = false;
+        boolean slayerStakeHudEnabled    = false;
+        boolean slayerStakeTintEnabled   = false;
+        boolean slayerIchorLineEnabled   = false;
+        int     slayerIchorLineColor     = 0xFF3030;
+        boolean slayerSpringHighlightEnabled = false;
+        int     slayerSpringColor        = 0x55FFFF;
+        boolean slayerSpringTracerEnabled = false;
+        int     slayerSpringTracerColor  = 0xFF0000;
+        boolean slayerIchorHighlightEnabled = false;
+        int     slayerIchorHighlightColor = 0xAA00FF;
+        boolean slayerIceReminderEnabled = false;
+        boolean slayerManiaHelperEnabled = false;
+        boolean slayerManiaTimerEnabled  = false;
+        boolean slayerMelonWarningEnabled = false;
+        int     slayerMelonHearts        = 5;
+        boolean slayerClotgoyleHelperEnabled = false;
+        boolean slayerAttunementColours  = false;
+        boolean slayerAttunementTint     = true;
+        int     slayerAshenColor         = 0x555555;
+        int     slayerSpiritColor        = 0xFFFFFF;
+        int     slayerAuricColor         = 0xFFFF55;
+        int     slayerCrystalColor       = 0x55FFFF;
+        boolean slayerDaggerHud          = false;
+        float   slayerDaggerHudX         = 0.5f;
+        float   slayerDaggerHudY         = 0.6f;
+        float   slayerDaggerHudScale     = 1.0f;
+        boolean slayerHideDaggerMessages = false;
+        boolean slayerFirePillar         = false;
+        boolean slayerSkullHighlight     = false;
+        int     slayerSkullHighlightColor = 0xFFAA00;
+        boolean slayerSkullTracer        = false;
+        int     slayerSkullTracerColor   = 0xFFAA00;
+        boolean slayerDemonTimerEnabled  = false;
+        boolean slayerDemonTimerHud      = true;
+        boolean slayerDemonTimerWorld    = true;
+        int     slayerDemonTimerColor    = 0x55FF55;
+        boolean slayerDemonTimerNames    = false;
+        float   slayerDemonHudX          = 0.5f;
+        float   slayerDemonHudY          = 0.36f;
+        float   slayerDemonHudScale      = 1.0f;
+        float   slayerAlertHudX          = 0.5f;
+        float   slayerAlertHudY          = 0.3f;
+        float   slayerAlertHudScale      = 1.0f;
         int     wardrobeOpenKey     = -1;
         int     statsOpenKey        = -1;
         int     petsOpenKey         = -1;
@@ -1801,6 +2308,14 @@ public class PhantomConfig {
         boolean blockExpensiveReroll   = true;
         boolean profitBazaarInstaSell  = true;
         boolean profitBazaarInstaBuy   = false;
+        boolean kuudraNpcPrices        = false;
+        Boolean kuudraSellOffer        = null;
+        boolean slayerNpcPrices        = false;
+        Boolean slayerSellOffer        = null;
+        String  activeProfile          = null;
+        String  earlierStatsProfile    = null;
+        ProfileSettings oldSettings    = null;
+        java.util.Map<String, ProfileSettings> profiles = new java.util.HashMap<>();
         float   profitHudX             = 0.01f;
         float   profitHudY             = 0.5f;
         float   profitHudScale         = 1.0f;

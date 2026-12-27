@@ -60,6 +60,13 @@ public final class ChestTracker {
         registerHud();
     }
 
+    public static void reload() {
+        total   = PhantomConfig.getChestTotal();
+        success = PhantomConfig.getChestSuccess();
+        fail    = PhantomConfig.getChestFail();
+        pendingPcMessage = false;
+    }
+
     private static void registerChatListener() {
         ClientReceiveMessageEvents.ALLOW_GAME.register((text, overlay) -> {
             if (!overlay) handleMessage(text.getString());
